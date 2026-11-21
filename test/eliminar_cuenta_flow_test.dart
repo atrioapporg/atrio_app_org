@@ -59,6 +59,8 @@ void main() {
       'user_name': 'Usuario Test',
       'iglesia_guardada': '{"nombre":"Iglesia Central","direccion":"Calle 1"}',
       'intro_vista': true,
+      'atrio_device_push_token': 'fcm_test_token_123',
+      'atrio_last_registered_push_token': 'fcm_test_token_123',
     });
   });
 
@@ -114,8 +116,10 @@ void main() {
 
       test('UserProvider.eliminarCuentaDefinitiva ejecuta purga de almacenamiento local, tokens y estado con 200 OK', () async {
         final mockStorage = MockTokenStorageService();
+        final recordedRequests = <http.Request>[];
         final mockClient = MockClient((request) async {
-          if (request.url.path.endsWith('/auth/delete_account')) {
+          recordedRequests.add(request);
+          if (request.url.path == '/atrio/portal/api/auth/delete_account') {
             expect(request.method, equals('POST'));
             expect(request.body, isEmpty);
             return http.Response(jsonEncode({'success': true}), 200);
@@ -155,6 +159,24 @@ void main() {
         );
 
         expect(resultado, isTrue);
+        expect(recordedRequests, hasLength(1));
+        expect(recordedRequests.single.method, equals('POST'));
+        expect(
+          recordedRequests.single.url.path,
+          equals('/atrio/portal/api/auth/delete_account'),
+        );
+        expect(recordedRequests.single.body, isEmpty);
+        expect(
+          recordedRequests.any(
+            (r) =>
+                r.url.path.contains('/api/v1/user/delete_account') ||
+                r.url.path.contains('/devices') ||
+                (r.method == 'DELETE' &&
+                    r.url.path.endsWith('/auth/delete_account')),
+          ),
+          isFalse,
+        );
+
         expect(userProvider.currentUser, isNull);
         expect(userProvider.isAuthenticated, isFalse);
         expect(api.token, isNull);
@@ -166,13 +188,14 @@ void main() {
         expect(prefs.getString('user_email'), isNull);
         expect(prefs.getString('iglesia_guardada'), isNull);
         expect(prefs.getBool('intro_vista'), isNull);
+        expect(prefs.getString('atrio_device_push_token'), isNull);
       });
 
       test('UserProvider.eliminarCuentaDefinitiva trata HTTP 401 (doble toque) como cuenta ya eliminada', () async {
         final mockStorage = MockTokenStorageService();
         final mockClient = MockClient((request) async {
-          if (request.url.path.endsWith('/auth/delete_account') ||
-              request.url.path.endsWith('/auth/refresh')) {
+          if (request.url.path == '/atrio/portal/api/auth/delete_account' ||
+              request.url.path == '/atrio/portal/api/auth/refresh') {
             return http.Response(
               jsonEncode({'error': 'Token inválido', 'code': 'invalid_token'}),
               401,
@@ -213,8 +236,10 @@ void main() {
 
       test('UserProvider.eliminarCuentaDefinitiva aborta purga local y expone mensaje ante HTTP 409 account_not_deletable', () async {
         final mockStorage = MockTokenStorageService();
+        final recordedRequests = <http.Request>[];
         final mockClient = MockClient((request) async {
-          if (request.url.path.endsWith('/auth/delete_account')) {
+          recordedRequests.add(request);
+          if (request.url.path == '/atrio/portal/api/auth/delete_account') {
             return http.Response(
               jsonEncode({
                 'error': 'Debes asignar otro administrador antes de eliminar tu cuenta.',
@@ -252,6 +277,24 @@ void main() {
         final resultado = await userProvider.eliminarCuentaDefinitiva();
 
         expect(resultado, isFalse);
+        expect(recordedRequests, hasLength(1));
+        expect(recordedRequests.single.method, equals('POST'));
+        expect(
+          recordedRequests.single.url.path,
+          equals('/atrio/portal/api/auth/delete_account'),
+        );
+        expect(recordedRequests.single.body, isEmpty);
+        expect(
+          recordedRequests.any(
+            (r) =>
+                r.url.path.contains('/api/v1/user/delete_account') ||
+                r.url.path.contains('/devices') ||
+                (r.method == 'DELETE' &&
+                    r.url.path.endsWith('/auth/delete_account')),
+          ),
+          isFalse,
+        );
+
         expect(
           userProvider.errorMessage,
           contains('Debes asignar otro administrador'),
@@ -261,6 +304,10 @@ void main() {
 
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getBool('isLoggedIn'), isTrue);
+        expect(
+          prefs.getString('atrio_device_push_token'),
+          equals('fcm_test_token_123'),
+        );
       });
     },
   );

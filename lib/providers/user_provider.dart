@@ -1584,18 +1584,9 @@ class UserProvider extends ChangeNotifier {
 
     try {
       // ETAPA 3: Integración y notificación al Backend de Odoo 19
+      // Nota: El servidor elimina los dispositivos asociados al procesar la baja.
+      // No desregistrar antes para evitar dejar al usuario sin notificaciones si la baja falla.
       if (userId != null && email != null) {
-        try {
-          // Desregistrar notificaciones push antes de suprimir la cuenta (best-effort)
-          await DeviceNotificationService.instance.unregisterDeviceFromBackend(
-            _api,
-          );
-        } catch (e) {
-          debugPrint(
-            '⚠️ [UserProvider] Advertencia desregistrando dispositivo: $e',
-          );
-        }
-
         try {
           await _api.deleteAccount(userId: userId, email: email, reason: razon);
           debugPrint(

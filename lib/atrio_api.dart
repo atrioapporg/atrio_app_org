@@ -903,41 +903,20 @@ class AtrioApi {
   }
 
   /// Solicita la eliminación definitiva de la cuenta y supresión de datos del usuario en el backend Odoo 19,
-  /// desencadenando la cancelación de registros y el envío del correo de confirmación de baja.
+  /// desencadenando la cancelación de registros, la eliminación de dispositivos asociados y el envío del correo de confirmación de baja.
   ///
-  /// Llama a `POST /auth/delete_account` (sin cuerpo; solo requiere el Bearer token)
-  /// con fallback automático hacia su alias `DELETE /auth/account`.
+  /// Llama directamente a `POST /auth/delete_account` (`/atrio/portal/api/auth/delete_account`,
+  /// sin cuerpo; solo requiere el Bearer token, conforme a la sección 1 de `BAJA_DE_CUENTA.md`).
   Future<Map<String, dynamic>> deleteAccount({
     required int userId,
     required String email,
     String? reason,
   }) async {
-    final configuredEndpoint = AppConfig.odooDeleteAccountEndpoint;
-    final String primaryMethod = configuredEndpoint == '/auth/account'
-        ? 'DELETE'
-        : 'POST';
+    const String endpoint = '/auth/delete_account';
     debugPrint(
-      '🚀 [AtrioApi] Disparando solicitud de eliminación definitiva a Odoo: $primaryMethod $configuredEndpoint (userId=$userId)',
+      '🚀 [AtrioApi] Disparando solicitud de eliminación definitiva a Odoo: POST $endpoint (userId=$userId)',
     );
-
-    try {
-      return await _send(primaryMethod, configuredEndpoint, retryAuth: true);
-    } on AtrioApiException catch (e) {
-      if (e.statusCode == 404 || e.statusCode == 405) {
-        final String fallbackMethod = primaryMethod == 'POST'
-            ? 'DELETE'
-            : 'POST';
-        final String fallbackEndpoint =
-            configuredEndpoint == '/auth/delete_account'
-            ? '/auth/account'
-            : '/auth/delete_account';
-        debugPrint(
-          '⚠️ [AtrioApi] Falló $primaryMethod $configuredEndpoint (${e.status} ${e.code}). Probando alias $fallbackMethod $fallbackEndpoint...',
-        );
-        return await _send(fallbackMethod, fallbackEndpoint, retryAuth: true);
-      }
-      rethrow;
-    }
+    return _send('POST', endpoint, retryAuth: true);
   }
 
   // ===========================================================================

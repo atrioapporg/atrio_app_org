@@ -4,7 +4,9 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../atrio_api.dart';
 import '../l10n/app_localizations.dart';
+import '../modelos/user_model.dart';
 import '../providers/user_provider.dart';
 import 'atrio_connectivity_alert.dart';
 
@@ -20,17 +22,215 @@ bool _isInvalidJoinUrl(String? url) {
       lower.endsWith('/c/');
 }
 
+/// Categorías tipadas de error al solicitar el código QR oficial de una iglesia.
+enum ChurchQrErrorType {
+  unauthenticated,
+  membershipPending,
+  noChurch,
+  networkOrServer,
+}
+
+/// Resultado tipado de la obtención del código QR oficial de la congregación.
+class ChurchQrResult {
+  final Uint8List? bytes;
+  final String? joinUrl;
+  final ChurchQrErrorType? errorType;
+  final String? serverMessage;
+
+  /// Resultado exitoso con bytes PNG y URL canónica opcional.
+  const ChurchQrResult.success({required Uint8List this.bytes, this.joinUrl})
+    : errorType = null,
+      serverMessage = null;
+
+  /// Resultado fallido con tipo de error específico.
+  const ChurchQrResult.failure({
+    required ChurchQrErrorType this.errorType,
+    this.serverMessage,
+  }) : bytes = null,
+       joinUrl = null;
+
+  bool get isSuccess => bytes != null && errorType == null;
+}
+
+typedef _QrCacheKey = ({int userId, int churchId});
+
 /// Gestor y caché centralizado del código QR oficial de la iglesia.
 /// Permite precargar y abrir el diálogo modal de QR desde cualquier pantalla
 /// de la aplicación (ej. `IglesiaScreen`, `InicioAtrioScreen`) reutilizando
-/// las respuestas descargadas de Odoo 19.
+/// las respuestas descargadas de Odoo 19 y aislándolas por sesión y congregación.
 class ChurchQrManager {
   ChurchQrManager._();
 
-  static final Map<int, ({Uint8List bytes, String? joinUrl})> _cache = {};
+  static int? _activeUserId;
+  static final Map<
+    _QrCacheKey,
+    ({Uint8List bytes, String? joinUrl, DateTime cachedAt})
+  >
+  _cache = {};
+  static final Map<_QrCacheKey, Future<ChurchQrResult>> _inFlight = {};
+  static const Duration _cacheTtl = Duration(minutes: 10);
 
-  /// Limpia la caché en memoria de códigos QR (ej. al cerrar o expirar la sesión).
-  static void clearCache() => _cache.clear();
+  /// Limpia la caché en memoria y las peticiones en vuelo de códigos QR
+  /// (ej. al cerrar sesión, cambiar de iglesia o recibir `403 membership_pending`).
+  static void clearCache() {
+    _cache.clear();
+    _inFlight.clear();
+    _activeUserId = null;
+  }
+
+  /// Obtiene o descarga los bytes PNG del código QR de la congregación con resultado tipado.
+  /// Endpoint: `GET /atrio/portal/api/church/qr.png?download=1` con `Authorization: Bearer <token>`.
+  static Future<ChurchQrResult> obtenerQrDetallado({
+    required BuildContext context,
+    required int churchId,
+    bool forceRefresh = false,
+  }) async {
+    final userProvider = context.read<UserProvider>();
+    final api = userProvider.api;
+
+    await api.ensureInitialized();
+
+    final currentUserBefore = userProvider.currentUser;
+    if ((!api.isAuthenticated && api.refreshToken == null) ||
+        currentUserBefore == null) {
+      return const ChurchQrResult.failure(
+        errorType: ChurchQrErrorType.unauthenticated,
+      );
+    }
+
+    final int userId = currentUserBefore.id;
+    if (_activeUserId != null && _activeUserId != userId) {
+      _cache.clear();
+      _inFlight.clear();
+    }
+    _activeUserId = userId;
+
+    if (churchId <= 0 || !userProvider.hasChurchAssigned) {
+      if (userProvider.isMembershipPending) {
+        return const ChurchQrResult.failure(
+          errorType: ChurchQrErrorType.membershipPending,
+        );
+      }
+      return const ChurchQrResult.failure(
+        errorType: ChurchQrErrorType.noChurch,
+      );
+    }
+
+    if (userProvider.isMembershipPending || !userProvider.isChurchApproved) {
+      await userProvider.refreshUserProfile();
+      final refreshedUser = userProvider.currentUser;
+      if (refreshedUser == null) {
+        return const ChurchQrResult.failure(
+          errorType: ChurchQrErrorType.unauthenticated,
+        );
+      }
+      if (!userProvider.hasChurchAssigned) {
+        if (userProvider.isMembershipPending) {
+          _cache.remove((userId: userId, churchId: churchId));
+          return const ChurchQrResult.failure(
+            errorType: ChurchQrErrorType.membershipPending,
+          );
+        }
+        return const ChurchQrResult.failure(
+          errorType: ChurchQrErrorType.noChurch,
+        );
+      }
+      if (!userProvider.isChurchApproved || userProvider.isMembershipPending) {
+        _cache.remove((userId: userId, churchId: churchId));
+        _cache.remove((
+          userId: userId,
+          churchId: refreshedUser.iglesiaId ?? churchId,
+        ));
+        return const ChurchQrResult.failure(
+          errorType: ChurchQrErrorType.membershipPending,
+        );
+      }
+    }
+
+    final int effectiveChurchId =
+        userProvider.currentUser!.iglesiaId ?? churchId;
+    final _QrCacheKey key = (
+      userId: userProvider.currentUser!.id,
+      churchId: effectiveChurchId,
+    );
+
+    if (!forceRefresh) {
+      final cached = _cache[key];
+      if (cached != null &&
+          DateTime.now().difference(cached.cachedAt) < _cacheTtl &&
+          !_isInvalidJoinUrl(cached.joinUrl)) {
+        return ChurchQrResult.success(
+          bytes: cached.bytes,
+          joinUrl: cached.joinUrl,
+        );
+      }
+    }
+
+    final existingInFlight = _inFlight[key];
+    if (existingInFlight != null) {
+      return await existingInFlight;
+    }
+
+    final future = _fetchAndCacheQr(
+      key: key,
+      userProvider: userProvider,
+      api: api,
+    );
+    _inFlight[key] = future;
+    try {
+      return await future;
+    } finally {
+      _inFlight.remove(key);
+    }
+  }
+
+  static Future<ChurchQrResult> _fetchAndCacheQr({
+    required _QrCacheKey key,
+    required UserProvider userProvider,
+    required AtrioApi api,
+  }) async {
+    try {
+      final res = await api.getChurchQr(download: true);
+      final String? joinUrl = _isInvalidJoinUrl(res.joinUrl)
+          ? null
+          : res.joinUrl?.trim();
+
+      _cache[key] = (
+        bytes: res.bytes,
+        joinUrl: joinUrl,
+        cachedAt: DateTime.now(),
+      );
+      return ChurchQrResult.success(bytes: res.bytes, joinUrl: joinUrl);
+    } on AtrioApiException catch (e) {
+      debugPrint(
+        'ℹ️ [ChurchQrManager] Error API obteniendo QR (${e.status}, ${e.code}): $e',
+      );
+      if (e.status == 403 && e.code == 'membership_pending') {
+        _cache.remove(key);
+        await userProvider.handleMembershipPendingFromApi();
+        return ChurchQrResult.failure(
+          errorType: ChurchQrErrorType.membershipPending,
+          serverMessage: e.message,
+        );
+      }
+      if (e.status == 404 && e.code == 'no_church') {
+        _cache.remove(key);
+        return ChurchQrResult.failure(
+          errorType: ChurchQrErrorType.noChurch,
+          serverMessage: e.message,
+        );
+      }
+      return ChurchQrResult.failure(
+        errorType: ChurchQrErrorType.networkOrServer,
+        serverMessage: e.message,
+      );
+    } catch (e) {
+      debugPrint('ℹ️ [ChurchQrManager] No se pudo obtener QR de iglesia: $e');
+      return const ChurchQrResult.failure(
+        errorType: ChurchQrErrorType.networkOrServer,
+      );
+    }
+  }
 
   /// Obtiene o descarga los bytes PNG del código QR de la congregación especificada.
   /// Endpoint: `GET /atrio/portal/api/church/qr.png?download=1` con `Authorization: Bearer <token>`.
@@ -38,38 +238,17 @@ class ChurchQrManager {
     required BuildContext context,
     required int churchId,
   }) async {
-    final cached = _cache[churchId];
-    if (cached != null && !_isInvalidJoinUrl(cached.joinUrl)) {
-      return cached;
-    }
-
-    final userProvider = context.read<UserProvider>();
-    final api = userProvider.api;
-
-    await api.ensureInitialized();
-
-    if (!api.isAuthenticated && api.refreshToken == null) {
-      return null;
-    }
-
-    try {
-      final res = await api.getChurchQr(download: true);
-      final String? joinUrl = _isInvalidJoinUrl(res.joinUrl)
-          ? null
-          : res.joinUrl?.trim();
-
-      final data = (bytes: res.bytes, joinUrl: joinUrl);
-      _cache[churchId] = data;
-      return data;
-    } catch (e) {
-      debugPrint('ℹ️ [ChurchQrManager] No se pudo obtener QR de iglesia: $e');
-      return null;
-    }
+    final result = await obtenerQrDetallado(
+      context: context,
+      churchId: churchId,
+    );
+    if (!result.isSuccess || result.bytes == null) return null;
+    return (bytes: result.bytes!, joinUrl: result.joinUrl);
   }
 
   /// Despliega el diálogo modal con el código QR ampliado y marco dorado.
-  /// Si los datos ya se encuentran en memoria, se abre instantáneamente.
-  /// De lo contrario, solicita los datos a Odoo antes de presentarlo.
+  /// Valida siempre la sesión, el estado de aprobación y la caché por usuario/iglesia
+  /// antes de presentarlo; ante un error tipado notifica claramente al usuario.
   static Future<void> mostrarModal({
     required BuildContext context,
     required String churchName,
@@ -80,48 +259,59 @@ class ChurchQrManager {
   }) async {
     HapticFeedback.lightImpact();
 
-    // 1. Apertura instantánea si ya está en caché
-    final cached = _cache[churchId];
-    if (cached != null) {
+    final userProvider = context.read<UserProvider>();
+    final result = await obtenerQrDetallado(
+      context: context,
+      churchId: churchId,
+    );
+    if (!context.mounted) return;
+
+    if (result.isSuccess && result.bytes != null) {
+      final currentUser = userProvider.currentUser;
+      final String resolvedChurchName =
+          (currentUser != null &&
+              currentUser.hasChurchAssigned &&
+              !UserModel.isDefaultOrDemoChurchName(currentUser.iglesiaActual))
+          ? currentUser.iglesiaActual.trim()
+          : churchName;
+
       _mostrarDialogo(
         context: context,
-        churchName: churchName,
+        churchName: resolvedChurchName,
         denomination: denomination,
-        qrBytes: cached.bytes,
-        joinUrl: cached.joinUrl,
+        qrBytes: result.bytes!,
+        joinUrl: result.joinUrl,
         azulFondo: azulFondo,
         amarilloOro: amarilloOro,
       );
       return;
     }
 
-    // 2. Consulta en segundo plano con notificación de error si falla
-    final l10n = AppLocalizations.of(context);
-    final data = await obtenerQr(context: context, churchId: churchId);
-    if (!context.mounted) return;
-
-    if (data != null) {
-      _mostrarDialogo(
-        context: context,
-        churchName: churchName,
-        denomination: denomination,
-        qrBytes: data.bytes,
-        joinUrl: data.joinUrl,
-        azulFondo: azulFondo,
-        amarilloOro: amarilloOro,
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n?.errorCargarQrIglesia ??
-                'No se pudo cargar el código QR de la congregación.',
-          ),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 3),
-        ),
-      );
+    final l10n = AppLocalizations.of(context)!;
+    final String errorMessage;
+    switch (result.errorType) {
+      case ChurchQrErrorType.membershipPending:
+        errorMessage = l10n.qrMembresiaPendienteError;
+        break;
+      case ChurchQrErrorType.noChurch:
+        errorMessage = l10n.qrSinIglesiaAsignadaError;
+        break;
+      case ChurchQrErrorType.unauthenticated:
+        errorMessage = l10n.qrRequiereSesionError;
+        break;
+      case ChurchQrErrorType.networkOrServer:
+      case null:
+        errorMessage = l10n.errorCargarQrIglesia;
+        break;
     }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(errorMessage),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 4),
+      ),
+    );
   }
 
   static void _mostrarDialogo({
@@ -169,8 +359,9 @@ class ChurchQrDialog extends StatelessWidget {
   });
 
   Future<void> _compartirWhatsApp(BuildContext context) async {
-    if (joinUrl == null || joinUrl!.isEmpty || _isInvalidJoinUrl(joinUrl))
+    if (joinUrl == null || joinUrl!.isEmpty || _isInvalidJoinUrl(joinUrl)) {
       return;
+    }
     HapticFeedback.lightImpact();
 
     final hasInternet = await AtrioConnectivityAlert.checkAndNotify(context);
@@ -217,8 +408,9 @@ class ChurchQrDialog extends StatelessWidget {
   }
 
   Future<void> _compartirCorreo(BuildContext context) async {
-    if (joinUrl == null || joinUrl!.isEmpty || _isInvalidJoinUrl(joinUrl))
+    if (joinUrl == null || joinUrl!.isEmpty || _isInvalidJoinUrl(joinUrl)) {
       return;
+    }
     HapticFeedback.lightImpact();
 
     final hasInternet = await AtrioConnectivityAlert.checkAndNotify(context);
@@ -267,8 +459,9 @@ class ChurchQrDialog extends StatelessWidget {
   }
 
   Future<void> _copiarEnlace(BuildContext context) async {
-    if (joinUrl == null || joinUrl!.isEmpty || _isInvalidJoinUrl(joinUrl))
+    if (joinUrl == null || joinUrl!.isEmpty || _isInvalidJoinUrl(joinUrl)) {
       return;
+    }
     await Clipboard.setData(ClipboardData(text: joinUrl!));
     if (!context.mounted) return;
     HapticFeedback.mediumImpact();

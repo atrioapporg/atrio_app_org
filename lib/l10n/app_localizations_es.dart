@@ -4604,4 +4604,111 @@ class AppLocalizationsEs extends AppLocalizations {
   String tamanoLetraActual(int size) {
     return '$size pt';
   }
+
+  @override
+  String get introTitulo1 => 'Encuentra tu\ncomunidad de fe';
+
+  @override
+  String get introSubtitulo1 => 'Descubre iglesias cercanas.';
+
+  @override
+  String get introTitulo2 => 'Vive tu fe\nen comunidad';
+
+  @override
+  String get introSubtitulo2 => 'Recibe noticias, actividades\ny mensajes.';
+
+  @override
+  String get introTitulo3 => 'Todo más\ncerca de ti';
+
+  @override
+  String get introSubtitulo3 => 'Solicita orientación,\noración y servicios.';
+
+  @override
+  String get introTitulo4 => 'Crece y comparte\ntu fe';
+
+  @override
+  String get introSubtitulo4 => 'Accede a reflexiones,\ncursos y recursos.';
+
+  @override
+  String get introSaltar => 'Saltar';
+
+  @override
+  String get introSiguiente => 'Siguiente';
+
+  @override
+  String get introComenzar => 'Comenzar';
+
+  @override
+  String get verificacionComunicadosCooldown =>
+      'Verificación de comunicados (Cooldown)';
+
+  @override
+  String get verificacionComunicadosDesc =>
+      'Tiempo mínimo de espera entre revisiones automáticas al cambiar de pantalla. Protege la batería y optimiza datos móviles.';
+
+  @override
+  String cooldownMinutos(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get cooldownRapido => '2 min (Rápido)';
+
+  @override
+  String get cooldownRecomendado => '3 min (Recomendado)';
+
+  @override
+  String get cooldownAhorro => '5 min (Ahorro)';
+
+  @override
+  String get comunidadYValoracion => 'Comunidad y valoración';
+
+  @override
+  String get calificarApp => 'Calificar la app';
+
+  @override
+  String get calificarAppDesc => 'Cuéntanos tu experiencia en la tienda';
+
+  @override
+  String get compartirApp => 'Compartir ATRIO';
+
+  @override
+  String get compartirAppDesc => 'Invita a familiares y amigos a unirse';
+
+  @override
+  String get compartirAppAsunto => 'Te invito a conocer ATRIO';
+
+  @override
+  String compartirAppMensaje(String url) {
+    return 'Vive tu fe en comunidad con ATRIO. Descárgala aquí: $url';
+  }
+
+  @override
+  String get compartirAppPorWhatsApp => 'Compartir por WhatsApp';
+
+  @override
+  String get compartirAppPorCorreo => 'Compartir por correo';
+
+  @override
+  String get copiarEnlaceDescarga => 'Copiar enlace de descarga';
+
+  @override
+  String get enlaceDescargaCopiado =>
+      'Enlace de descarga copiado al portapapeles';
+
+  @override
+  String get noSePudoAbrirTienda =>
+      'No se pudo abrir la tienda de aplicaciones.';
+
+  @override
+  String get qrMembresiaPendienteError =>
+      'Tu membresía en esta congregación aún está pendiente de aprobación pastoral. El código QR oficial estará disponible una vez sea aprobada.';
+
+  @override
+  String get qrRequiereSesionError =>
+      'Inicia sesión para ver y compartir el código QR oficial de tu congregación.';
+
+  @override
+  String get qrSinIglesiaAsignadaError =>
+      'Aún no tienes una congregación aprobada asignada para generar el código QR oficial.';
 }

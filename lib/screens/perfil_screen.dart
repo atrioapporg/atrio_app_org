@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // Importación de las pantallas para obtener sus static const routeName
 import '../data/atrio_database_helper.dart';
 import '../l10n/app_localizations.dart';
-import '../modelos/auth_permissions.dart';
+import '../modelos/user_model.dart';
 import '../providers/admin_provider.dart';
 import '../providers/ajustes_provider.dart';
 import '../providers/iglesia_provider.dart';
@@ -63,6 +63,13 @@ class _PerfilScreenState extends State<PerfilScreen>
     _cargarDatosUsuario();
     _cargarVersionApp();
     _iniciarEscuchaEstadoIglesia();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final userProvider = context.read<UserProvider>();
+      if (userProvider.isAuthenticated) {
+        userProvider.refreshUserProfile();
+      }
+    });
   }
 
   @override
@@ -280,7 +287,10 @@ class _PerfilScreenState extends State<PerfilScreen>
 
     final String? nombreProvider =
         (iglesiaProvider.tieneIglesiaGuardada &&
-            iglesiaProvider.iglesiaActual != null)
+            iglesiaProvider.iglesiaActual != null &&
+            (!estaAutenticado ||
+                currentUser?.iglesiaId == null ||
+                iglesiaProvider.iglesiaActual!.id == currentUser!.iglesiaId))
         ? iglesiaProvider.iglesiaActual!.nombre.trim()
         : null;
 
@@ -288,91 +298,51 @@ class _PerfilScreenState extends State<PerfilScreen>
     final String? nombreSqlite = (_usuarioData?['iglesia_nombre'] as String?)
         ?.trim();
 
-    final bool tieneIglesiaActiva =
-        (nombreUserOdoo != null &&
-            nombreUserOdoo.isNotEmpty &&
-            nombreUserOdoo != 'Sin iglesia seleccionada' &&
-            nombreUserOdoo != sinIglesiaTexto &&
-            nombreUserOdoo != 'Iglesia Atrio') ||
-        (nombreProvider != null &&
-            nombreProvider.isNotEmpty &&
-            nombreProvider != 'Sin iglesia seleccionada' &&
-            nombreProvider != sinIglesiaTexto &&
-            nombreProvider != 'Iglesia Atrio');
+    final bool tieneNombreUserValido =
+        nombreUserOdoo != null &&
+        nombreUserOdoo.isNotEmpty &&
+        !UserModel.isDefaultOrDemoChurchName(nombreUserOdoo) &&
+        nombreUserOdoo != sinIglesiaTexto;
 
-    final String iglesia = tieneIglesiaActiva
-        ? ((nombreUserOdoo != null &&
-                  nombreUserOdoo.isNotEmpty &&
-                  nombreUserOdoo != 'Sin iglesia seleccionada' &&
-                  nombreUserOdoo != sinIglesiaTexto &&
-                  nombreUserOdoo != 'Iglesia Atrio')
+    final bool tieneNombreProviderValido =
+        nombreProvider != null &&
+        nombreProvider.isNotEmpty &&
+        !UserModel.isDefaultOrDemoChurchName(nombreProvider) &&
+        nombreProvider != sinIglesiaTexto;
+
+    final String iglesia = estaAutenticado
+        ? (tieneNombreUserValido
               ? nombreUserOdoo
-              : (nombreProvider ?? sinIglesiaTexto))
-        : ((nombreRequested != null && nombreRequested.isNotEmpty)
-              ? nombreRequested
-              : ((nombreSqlite != null &&
-                        nombreSqlite.isNotEmpty &&
-                        nombreSqlite != 'Sin iglesia seleccionada' &&
-                        nombreSqlite != sinIglesiaTexto &&
-                        nombreSqlite != 'Iglesia Atrio')
-                    ? nombreSqlite
-                    : sinIglesiaTexto));
-
-    final bool hasChurchSelected =
-        estaAutenticado &&
-        iglesia.isNotEmpty &&
-        iglesia != sinIglesiaTexto &&
-        iglesia != 'Sin iglesia seleccionada' &&
-        iglesia != 'Sin congregación' &&
-        iglesia != 'Iglesia Atrio';
+              : ((nombreRequested != null &&
+                        nombreRequested.isNotEmpty &&
+                        !UserModel.isDefaultOrDemoChurchName(nombreRequested))
+                    ? nombreRequested
+                    : (tieneNombreProviderValido
+                          ? nombreProvider
+                          : ((nombreSqlite != null &&
+                                    nombreSqlite.isNotEmpty &&
+                                    !UserModel.isDefaultOrDemoChurchName(
+                                      nombreSqlite,
+                                    ) &&
+                                    nombreSqlite != sinIglesiaTexto)
+                                ? nombreSqlite
+                                : sinIglesiaTexto))))
+        : sinIglesiaTexto;
 
     final bool isChangePending =
-        estaAutenticado &&
-        (userProvider.isChangePending ||
-            currentUser?.isChangePending == true ||
-            userProvider.membershipStatus == 'change_pending');
+        estaAutenticado && userProvider.isChangePending;
 
-    // Validación offline de respaldo: si el usuario está autenticado localmente,
-    // cuenta con congregación legítima seleccionada/asignada (SQLite o Provider),
-    // no tiene solicitudes pendientes de membresía/cambio, y está verificado como miembro
-    // o registrado con su iglesia previa, se confirma su membresía aprobada.
-    final bool isOfflineApproved =
-        estaAutenticado &&
-        hasChurchSelected &&
-        !isChangePending &&
-        (currentUser?.isMember == true ||
-            currentUser?.esMiembroVerificado == true ||
-            currentUser?.membershipStatus == 'approved' ||
-            ((currentUser?.membershipStatus.isEmpty ?? true) &&
-                currentUser?.role == UserRole.member &&
-                _usuarioData != null &&
-                (_usuarioData!['iglesia_nombre'] as String?)?.isNotEmpty ==
-                    true));
+    final bool isMembershipPending =
+        estaAutenticado && !isChangePending && userProvider.isMembershipPending;
 
     final bool isChurchApproved =
         estaAutenticado &&
-        userProvider.membershipStatus != 'pending' &&
-        userProvider.membershipStatus != 'membership_pending' &&
-        (userProvider.isChurchApproved || isOfflineApproved);
-
-    final bool isMembershipPending =
-        estaAutenticado &&
-        !isChurchApproved &&
-        !isChangePending &&
-        (userProvider.isWaitingApproval ||
-            currentUser?.isMembershipPending == true ||
-            userProvider.isMembershipPending ||
-            userProvider.membershipStatus == 'membership_pending' ||
-            userProvider.membershipStatus == 'pending' ||
-            userProvider.churchStatus == 'pending' ||
-            userProvider.churchStatus == 'membership_pending' ||
-            (hasChurchSelected &&
-                currentUser?.role == UserRole.user &&
-                currentUser?.esMiembroVerificado != true));
+        !isMembershipPending &&
+        userProvider.isChurchApproved;
 
     final bool hasChurchAssigned =
         estaAutenticado &&
-        (userProvider.hasChurchAssigned || hasChurchSelected) &&
+        userProvider.hasChurchAssigned &&
         iglesia != sinIglesiaTexto &&
         iglesia.isNotEmpty;
 

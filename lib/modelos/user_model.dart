@@ -451,10 +451,16 @@ class UserModel {
     final isReadOnly =
         (odooData['read_only'] ?? user['read_only'] ?? false) as bool;
 
+    final bool isPendingStatus =
+        membershipStatus == 'membership_pending' ||
+        membershipStatus == 'pending' ||
+        membershipStatus == 'waiting' ||
+        membershipStatus == 'in_review';
     final isMemberVerified =
-        role == UserRole.member ||
-        role == UserRole.churchAdmin ||
-        member.isNotEmpty;
+        !isPendingStatus &&
+        (role == UserRole.member ||
+            role == UserRole.churchAdmin ||
+            membershipStatus == 'approved');
 
     final bool hasActiveSubscription =
         (church['has_active_subscription'] as bool?) ??

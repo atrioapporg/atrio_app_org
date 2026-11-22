@@ -4571,4 +4571,109 @@ class AppLocalizationsEn extends AppLocalizations {
   String tamanoLetraActual(int size) {
     return '$size pt';
   }
+
+  @override
+  String get introTitulo1 => 'Find your\nfaith community';
+
+  @override
+  String get introSubtitulo1 => 'Discover churches near you.';
+
+  @override
+  String get introTitulo2 => 'Live your faith\nin community';
+
+  @override
+  String get introSubtitulo2 => 'Receive news, activities,\nand messages.';
+
+  @override
+  String get introTitulo3 => 'Everything closer\nto you';
+
+  @override
+  String get introSubtitulo3 => 'Request guidance,\nprayer, and services.';
+
+  @override
+  String get introTitulo4 => 'Grow and share\nyour faith';
+
+  @override
+  String get introSubtitulo4 => 'Access devotionals,\ncourses, and resources.';
+
+  @override
+  String get introSaltar => 'Skip';
+
+  @override
+  String get introSiguiente => 'Next';
+
+  @override
+  String get introComenzar => 'Get started';
+
+  @override
+  String get verificacionComunicadosCooldown =>
+      'Announcements check (Cooldown)';
+
+  @override
+  String get verificacionComunicadosDesc =>
+      'Minimum wait time between automatic checks when switching screens. Saves battery and mobile data.';
+
+  @override
+  String cooldownMinutos(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get cooldownRapido => '2 min (Fast)';
+
+  @override
+  String get cooldownRecomendado => '3 min (Recommended)';
+
+  @override
+  String get cooldownAhorro => '5 min (Battery saver)';
+
+  @override
+  String get comunidadYValoracion => 'Community & Feedback';
+
+  @override
+  String get calificarApp => 'Rate App';
+
+  @override
+  String get calificarAppDesc => 'Share your experience on the store';
+
+  @override
+  String get compartirApp => 'Share App';
+
+  @override
+  String get compartirAppDesc => 'Invite family and friends to join';
+
+  @override
+  String get compartirAppAsunto => 'Join me on ATRIO';
+
+  @override
+  String compartirAppMensaje(String url) {
+    return 'Live your faith in community with ATRIO. Download it here: $url';
+  }
+
+  @override
+  String get compartirAppPorWhatsApp => 'Share via WhatsApp';
+
+  @override
+  String get compartirAppPorCorreo => 'Share via Email';
+
+  @override
+  String get copiarEnlaceDescarga => 'Copy download link';
+
+  @override
+  String get enlaceDescargaCopiado => 'Download link copied to clipboard';
+
+  @override
+  String get noSePudoAbrirTienda => 'Could not open the app store.';
+
+  @override
+  String get qrMembresiaPendienteError =>
+      'Your membership in this congregation is still pending pastoral approval. The official QR code will be available once approved.';
+
+  @override
+  String get qrRequiereSesionError =>
+      'Sign in to view and share your congregation\'s official QR code.';
+
+  @override
+  String get qrSinIglesiaAsignadaError =>
+      'You do not have an approved congregation assigned yet to generate the official QR code.';
 }

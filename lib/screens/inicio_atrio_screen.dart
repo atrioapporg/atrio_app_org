@@ -12,6 +12,7 @@ import '../data/atrio_database_helper.dart';
 import '../l10n/app_localizations.dart';
 import '../modelos/anuncio_model.dart';
 import '../modelos/post_model.dart';
+import '../modelos/user_model.dart';
 import '../providers/ads_provider.dart';
 import '../providers/ajustes_provider.dart';
 import '../providers/iglesia_provider.dart';
@@ -903,32 +904,48 @@ class _InicioAtrioScreenState extends State<InicioAtrioScreen> {
                   final String sinIglesia =
                       l10n?.sinIglesiaSeleccionada ??
                       'Sin iglesia seleccionada';
+                  final currentUser = userProvider.currentUser;
                   final String? requestedName =
                       userProvider.requestedChurchData?['name'] as String? ??
-                      userProvider.currentUser?.requestedChurchData?['name']
-                          as String?;
+                      currentUser?.requestedChurchData?['name'] as String?;
                   final bool isPending =
                       userProvider.isAuthenticated &&
-                      (userProvider.isWaitingApproval ||
-                          userProvider.currentUser?.isMembershipPending ==
-                              true ||
-                          userProvider.membershipStatus ==
-                              'membership_pending');
+                      userProvider.isMembershipPending;
 
-                  final String nombreIglesia =
-                      (provider.tieneIglesiaGuardada &&
-                          provider.iglesiaActual != null &&
-                          provider.iglesiaActual!.nombre.trim().isNotEmpty)
-                      ? provider.iglesiaActual!.nombre.trim()
-                      : ((requestedName != null &&
-                                requestedName.trim().isNotEmpty)
-                            ? requestedName.trim()
-                            : ((_iglesiaLocal != null &&
-                                      _iglesiaLocal!.trim().isNotEmpty &&
-                                      _iglesiaLocal !=
-                                          'Sin iglesia seleccionada')
-                                  ? _iglesiaLocal!.trim()
-                                  : sinIglesia));
+                  final String nombreIglesia;
+                  if (userProvider.isAuthenticated && currentUser != null) {
+                    if (currentUser.hasChurchAssigned &&
+                        currentUser.iglesiaActual.trim().isNotEmpty &&
+                        !UserModel.isDefaultOrDemoChurchName(
+                          currentUser.iglesiaActual,
+                        )) {
+                      nombreIglesia = currentUser.iglesiaActual.trim();
+                    } else if (requestedName != null &&
+                        requestedName.trim().isNotEmpty &&
+                        !UserModel.isDefaultOrDemoChurchName(requestedName)) {
+                      nombreIglesia = requestedName.trim();
+                    } else if (currentUser.iglesiaActual.trim().isNotEmpty &&
+                        !UserModel.isDefaultOrDemoChurchName(
+                          currentUser.iglesiaActual,
+                        )) {
+                      nombreIglesia = currentUser.iglesiaActual.trim();
+                    } else {
+                      nombreIglesia = sinIglesia;
+                    }
+                  } else {
+                    nombreIglesia =
+                        (provider.tieneIglesiaGuardada &&
+                            provider.iglesiaActual != null &&
+                            provider.iglesiaActual!.nombre.trim().isNotEmpty)
+                        ? provider.iglesiaActual!.nombre.trim()
+                        : ((_iglesiaLocal != null &&
+                                  _iglesiaLocal!.trim().isNotEmpty &&
+                                  !UserModel.isDefaultOrDemoChurchName(
+                                    _iglesiaLocal,
+                                  ))
+                              ? _iglesiaLocal!.trim()
+                              : sinIglesia);
+                  }
 
                   return SizedBox(
                     width: double.infinity,
@@ -2398,46 +2415,92 @@ class _InicioAtrioScreenState extends State<InicioAtrioScreen> {
 }
 
 /// Botón de acción en el encabezado superior para visualizar el código QR oficial de la congregación.
-/// Activa respuesta háptica y abre el diálogo modal [ChurchQrDialog] con el QR ampliado y marco dorado.
-class _HeaderChurchQrButton extends StatelessWidget {
+/// Activa respuesta háptica, sincroniza con [UserProvider] como fuente única de verdad
+/// y abre el diálogo modal [ChurchQrDialog] con el QR ampliado y marco dorado.
+class _HeaderChurchQrButton extends StatefulWidget {
   final double screenWidth;
 
   const _HeaderChurchQrButton({required this.screenWidth});
 
-  void _abrirQr(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final iglesiaProvider = context.read<IglesiaProvider>();
-    final userProvider = context.read<UserProvider>();
-    final iglesia = iglesiaProvider.iglesiaActual;
-    final int? churchId = iglesia?.id ?? userProvider.currentUser?.iglesiaId;
+  @override
+  State<_HeaderChurchQrButton> createState() => _HeaderChurchQrButtonState();
+}
 
-    if (churchId == null || churchId <= 0) {
+class _HeaderChurchQrButtonState extends State<_HeaderChurchQrButton> {
+  bool _isLoadingQr = false;
+
+  Future<void> _abrirQr(BuildContext context) async {
+    if (_isLoadingQr) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    final userProvider = context.read<UserProvider>();
+    final iglesiaProvider = context.read<IglesiaProvider>();
+
+    if (!userProvider.isAuthenticated || userProvider.currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            l10n?.sinIglesiaSeleccionada ?? 'Sin iglesia seleccionada',
-          ),
+          content: Text(l10n.qrRequiereSesionError),
           behavior: SnackBarBehavior.floating,
         ),
       );
       return;
     }
 
-    final churchName = (iglesia != null && iglesia.nombre.trim().isNotEmpty)
-        ? iglesia.nombre.trim()
-        : ((userProvider.currentUser != null &&
-                userProvider.currentUser!.iglesiaActual.trim().isNotEmpty &&
-                userProvider.currentUser!.iglesiaActual != 'Sin iglesia seleccionada')
-            ? userProvider.currentUser!.iglesiaActual.trim()
-            : (l10n?.sinIglesiaSeleccionada ?? 'Mi Iglesia'));
-    final denomination = iglesia?.denominacion ?? '';
+    setState(() => _isLoadingQr = true);
+    try {
+      if (userProvider.isMembershipPending || !userProvider.isChurchApproved) {
+        await userProvider.refreshUserProfile();
+        if (!context.mounted) return;
+      }
 
-    ChurchQrManager.mostrarModal(
-      context: context,
-      churchName: churchName,
-      denomination: denomination,
-      churchId: churchId,
-    );
+      final currentUser = userProvider.currentUser;
+      if (currentUser == null) return;
+
+      if (userProvider.isMembershipPending && !userProvider.isChangePending) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.qrMembresiaPendienteError),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      final int? churchId = currentUser.iglesiaId;
+      if (churchId == null ||
+          churchId <= 0 ||
+          !userProvider.hasChurchAssigned) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.qrSinIglesiaAsignadaError),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      final String churchName =
+          (currentUser.iglesiaActual.trim().isNotEmpty &&
+              !UserModel.isDefaultOrDemoChurchName(currentUser.iglesiaActual))
+          ? currentUser.iglesiaActual.trim()
+          : l10n.sinIglesiaSeleccionada;
+
+      final iglesia = iglesiaProvider.iglesiaActual;
+      final String denomination = (iglesia != null && iglesia.id == churchId)
+          ? iglesia.denominacion
+          : '';
+
+      await ChurchQrManager.mostrarModal(
+        context: context,
+        churchName: churchName,
+        denomination: denomination,
+        churchId: churchId,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingQr = false);
+      }
+    }
   }
 
   @override
@@ -2455,14 +2518,23 @@ class _HeaderChurchQrButton extends StatelessWidget {
           width: 48,
           height: 48,
           child: InkWell(
-            onTap: () => _abrirQr(context),
+            onTap: _isLoadingQr ? null : () => _abrirQr(context),
             borderRadius: BorderRadius.circular(24),
             child: Center(
-              child: Icon(
-                Icons.qr_code_2_rounded,
-                color: Colors.white,
-                size: screenWidth * 0.076,
-              ),
+              child: _isLoadingQr
+                  ? SizedBox(
+                      width: widget.screenWidth * 0.055,
+                      height: widget.screenWidth * 0.055,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Icon(
+                      Icons.qr_code_2_rounded,
+                      color: Colors.white,
+                      size: widget.screenWidth * 0.076,
+                    ),
             ),
           ),
         ),

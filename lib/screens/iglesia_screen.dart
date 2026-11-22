@@ -1880,6 +1880,9 @@ class _ChurchQrAvatarState extends State<_ChurchQrAvatar> {
   bool _hasFetched = false;
   int? _lastUserId;
   bool? _lastIsAuthenticated;
+  int? _lastChurchId;
+  String? _lastMembershipStatus;
+  bool? _lastIsChurchApproved;
 
   @override
   void didChangeDependencies() {
@@ -1887,12 +1890,23 @@ class _ChurchQrAvatarState extends State<_ChurchQrAvatar> {
     final userProvider = Provider.of<UserProvider>(context);
     final currentUserId = userProvider.currentUser?.id;
     final currentIsAuth = userProvider.isAuthenticated;
+    final effectiveChurchId = currentIsAuth
+        ? (userProvider.currentUser?.iglesiaId ?? 0)
+        : widget.iglesia.id;
+    final currentStatus = userProvider.membershipStatus;
+    final currentApproved = userProvider.isChurchApproved;
 
     if (!_hasFetched ||
         _lastUserId != currentUserId ||
-        _lastIsAuthenticated != currentIsAuth) {
+        _lastIsAuthenticated != currentIsAuth ||
+        _lastChurchId != effectiveChurchId ||
+        _lastMembershipStatus != currentStatus ||
+        _lastIsChurchApproved != currentApproved) {
       _lastUserId = currentUserId;
       _lastIsAuthenticated = currentIsAuth;
+      _lastChurchId = effectiveChurchId;
+      _lastMembershipStatus = currentStatus;
+      _lastIsChurchApproved = currentApproved;
       _hasFetched = true;
       _cargarQr();
     }
@@ -1908,26 +1922,48 @@ class _ChurchQrAvatarState extends State<_ChurchQrAvatar> {
 
   Future<void> _cargarQr() async {
     if (!mounted) return;
+    final userProvider = context.read<UserProvider>();
+    final int effectiveChurchId = userProvider.currentUser?.iglesiaId ?? 0;
+    if (!userProvider.isAuthenticated ||
+        !userProvider.isChurchApproved ||
+        effectiveChurchId <= 0) {
+      setState(() {
+        _qrBytes = null;
+        _joinUrl = null;
+        _isLoading = false;
+      });
+      return;
+    }
+
     setState(() => _isLoading = true);
     final data = await ChurchQrManager.obtenerQr(
       context: context,
-      churchId: widget.iglesia.id,
+      churchId: effectiveChurchId,
     );
-    if (mounted) {
-      setState(() {
-        _qrBytes = data?.bytes;
-        _joinUrl = data?.joinUrl;
-        _isLoading = false;
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _qrBytes = data?.bytes;
+      _joinUrl = data?.joinUrl;
+      _isLoading = false;
+    });
   }
 
   void _abrirModalQr(BuildContext context) {
+    final userProvider = context.read<UserProvider>();
+    final currentUser = userProvider.currentUser;
+    final int effectiveChurchId = currentUser?.iglesiaId ?? widget.iglesia.id;
+    final String effectiveChurchName =
+        (currentUser != null &&
+            currentUser.hasChurchAssigned &&
+            currentUser.iglesiaActual.trim().isNotEmpty)
+        ? currentUser.iglesiaActual.trim()
+        : widget.iglesia.nombre;
+
     ChurchQrManager.mostrarModal(
       context: context,
-      churchName: widget.iglesia.nombre,
+      churchName: effectiveChurchName,
       denomination: widget.iglesia.denominacion,
-      churchId: widget.iglesia.id,
+      churchId: effectiveChurchId,
       azulFondo: widget.azulFondo,
       amarilloOro: widget.amarilloOro,
     );

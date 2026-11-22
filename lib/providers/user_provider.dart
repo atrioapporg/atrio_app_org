@@ -8,6 +8,7 @@ import 'package:atrio/modelos/user_model.dart';
 import 'package:atrio/servicios/auth_service.dart';
 import 'package:atrio/servicios/device_notification_service.dart';
 import 'package:atrio/servicios/token_storage_service.dart';
+import 'package:atrio/widgets/church_qr_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -85,6 +86,7 @@ class UserProvider extends ChangeNotifier {
   /// Invalida la sesión local y redirige limpiamente a `InicioSesionScreen`
   /// únicamente cuando el endpoint de renovación devuelve un error fatal.
   void _handleFatalSessionExpiration() {
+    ChurchQrManager.clearCache();
     _currentUser = null;
     _rawMeData = null;
     _api.defaultChurchId = null;
@@ -178,6 +180,8 @@ class UserProvider extends ChangeNotifier {
       );
       if (_currentUser!.iglesiaId != null) {
         await prefs.setInt('user_church_id', _currentUser!.iglesiaId!);
+      } else {
+        await prefs.remove('user_church_id');
       }
       if (_currentUser!.iglesiaActual.isNotEmpty) {
         await prefs.setString('user_church_name', _currentUser!.iglesiaActual);
@@ -238,15 +242,23 @@ class UserProvider extends ChangeNotifier {
             iglesiaNombre.isNotEmpty &&
             !UserModel.isDefaultOrDemoChurchName(iglesiaNombre);
 
-        // Consultar estatus de membresía persistido en SharedPreferences si existe
+        // Consultar estatus de membresía persistido en SharedPreferences si existe.
+        // Nunca asumir 'approved' por defecto si no existe confirmación persistida.
         final String savedStatus =
-            prefs.getString('membership_status') ??
-            (tieneIglesiaValida ? 'approved' : 'none');
-        final int? savedChurchId =
-            prefs.getInt('user_church_id') ?? (tieneIglesiaValida ? 1 : null);
+            prefs.getString('membership_status') ?? 'none';
+        final int? savedChurchId = prefs.getInt('user_church_id');
         final bool esPendiente =
-            savedStatus == 'membership_pending' || savedStatus == 'pending';
-        final bool esAprobado = tieneIglesiaValida && !esPendiente;
+            savedStatus == 'membership_pending' ||
+            savedStatus == 'pending' ||
+            savedStatus == 'waiting' ||
+            savedStatus == 'in_review';
+        final bool esAprobado =
+            tieneIglesiaValida &&
+            !esPendiente &&
+            (savedStatus == 'approved' ||
+                savedStatus == 'member' ||
+                savedStatus == 'church_admin' ||
+                savedStatus == 'change_pending');
 
         return UserModel(
           id: localData['id'] as int? ?? 1,
@@ -408,8 +420,9 @@ class UserProvider extends ChangeNotifier {
     }
     if (hasChurchAssigned) return true;
     if (requestedChurchId != null && requestedChurchId! > 0) return true;
-    if (requestedChurchData != null && requestedChurchData!.isNotEmpty)
+    if (requestedChurchData != null && requestedChurchData!.isNotEmpty) {
       return true;
+    }
     if (isMembershipPending || isChangePending) return true;
     if (membershipStatus.isNotEmpty &&
         membershipStatus != 'none' &&
@@ -539,6 +552,8 @@ class UserProvider extends ChangeNotifier {
     try {
       final meData = await _api.me();
       _rawMeData = meData;
+      final prevUserId = _currentUser?.id;
+      final prevChurchId = _currentUser?.iglesiaId;
       final prevRequestedChurch = _currentUser?.requestedChurchData;
       final prevRequestedId = _currentUser?.requestedChurchId;
       final prevIglesia = _currentUser?.iglesiaActual;
@@ -547,9 +562,12 @@ class UserProvider extends ChangeNotifier {
 
       _currentUser = UserModel.fromOdooJson(meData);
 
-      // Preservar la iglesia solicitada / previa si Odoo todavía no la vinculó o devolvió null en /me
+      // Preservar únicamente datos de solicitud pendiente cuando Odoo todavía no los devolvió en /me,
+      // sin auto-promover jamás a estado 'approved'.
       if (_currentUser != null && !_currentUser!.hasChurchAssigned) {
-        if (prevRequestedChurch != null && prevRequestedChurch.isNotEmpty) {
+        if (prevRequestedChurch != null &&
+            prevRequestedChurch.isNotEmpty &&
+            (prevStatus == 'membership_pending' || prevStatus == 'pending')) {
           final String preservedName =
               prevRequestedChurch['name'] as String? ??
               prevIglesia ??
@@ -562,18 +580,6 @@ class UserProvider extends ChangeNotifier {
             membershipStatus: _currentUser!.isMembershipPending
                 ? _currentUser!.membershipStatus
                 : 'membership_pending',
-          );
-        } else if (prevIglesia != null &&
-            prevIglesia.isNotEmpty &&
-            prevIglesia != 'Sin iglesia seleccionada' &&
-            prevIglesia != 'Iglesia Atrio') {
-          _currentUser = _currentUser!.copyWith(
-            iglesiaActual: prevIglesia,
-            membershipStatus: _currentUser!.isMembershipPending
-                ? _currentUser!.membershipStatus
-                : (prevStatus.isNotEmpty && prevStatus != 'none'
-                      ? prevStatus
-                      : 'approved'),
           );
         }
       } else if (_currentUser != null && _currentUser!.hasChurchAssigned) {
@@ -611,11 +617,18 @@ class UserProvider extends ChangeNotifier {
       _api.defaultChurchId = _currentUser?.iglesiaId;
       _api.isReadOnly = _currentUser?.isReadOnly ?? false;
       await _persistCurrentUserLocally();
-      notifyListeners();
 
-      // Detección automática y emisión inmediata si cambió de estado o fue aprobada
+      // Detección automática e invalidación de caché QR si cambió usuario, iglesia o estado
       final newStatus = _currentUser?.membershipStatus ?? 'none';
       final newApproved = _currentUser?.isChurchApproved ?? false;
+      if (prevUserId != _currentUser?.id ||
+          prevChurchId != _currentUser?.iglesiaId ||
+          prevStatus != newStatus ||
+          prevApproved != newApproved) {
+        ChurchQrManager.clearCache();
+      }
+      notifyListeners();
+
       if ((prevStatus != newStatus || prevApproved != newApproved) &&
           _currentUser != null) {
         final isApprovedNow =
@@ -635,14 +648,33 @@ class UserProvider extends ChangeNotifier {
       if (e is AtrioApiException && e.isUnauthorized) {
         return;
       }
-      if ((_currentUser == null || !_currentUser!.hasChurchAssigned) &&
-          _api.isAuthenticated) {
+      if (_currentUser == null && _api.isAuthenticated) {
         final restored = await _restaurarUsuarioLocal();
         if (restored != null) {
           _currentUser = restored;
           notifyListeners();
         }
       }
+    }
+  }
+
+  /// Reconcilia el estado local cuando un endpoint protegido (ej. `/church/qr.png`)
+  /// devuelve `403 membership_pending`, invalidando la caché obsoleta y consultando `/me`.
+  Future<void> handleMembershipPendingFromApi() async {
+    ChurchQrManager.clearCache();
+    if (_currentUser != null && !_currentUser!.isChangePending) {
+      _currentUser = _currentUser!.copyWith(
+        membershipStatus: 'membership_pending',
+        esMiembroVerificado: false,
+      );
+      if (_rawMeData != null) {
+        _rawMeData!['membership_status'] = 'membership_pending';
+      }
+      await _persistCurrentUserLocally();
+      notifyListeners();
+    }
+    if (_api.isAuthenticated) {
+      await refreshUserProfile();
     }
   }
 
@@ -672,11 +704,12 @@ class UserProvider extends ChangeNotifier {
 
     // 1. Persistir localmente en SQLite y SharedPreferences para disponibilidad inmediata
     // Solo sobreescribir la iglesia activa local si el usuario NO es ya un miembro activo
+    ChurchQrManager.clearCache();
     try {
       if (!isAlreadyMember) {
         await AtrioDatabaseHelper.instance.guardarIglesiaNombre(churchName);
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('iglesia_guardada', churchName);
+        await prefs.setString('user_church_name', churchName);
       }
       if (denominacion != null && denominacion.trim().isNotEmpty) {
         await AtrioDatabaseHelper.instance.guardarFeReligiosa(
@@ -816,8 +849,10 @@ class UserProvider extends ChangeNotifier {
                 _currentUser!.requestedChurchData!['name'] == null)) {
           _currentUser = _currentUser!.copyWith(
             requestedChurchData: churchData,
-            iglesiaActual: churchName,
-            membershipStatus: 'membership_pending',
+            iglesiaActual: isAlreadyMember
+                ? _currentUser!.iglesiaActual
+                : churchName,
+            membershipStatus: nextStatus,
             requestedChurchId:
                 (effectiveChurchId != null && effectiveChurchId > 0)
                 ? effectiveChurchId
@@ -848,6 +883,7 @@ class UserProvider extends ChangeNotifier {
 
     // 1. Rollback reactivo inmediato (Optimistic UI)
     // En Odoo 19 (atrio_web_manager 19.0.8), membership_status vuelve a 'member' o 'church_admin'
+    ChurchQrManager.clearCache();
     final String restoredStatus = user.isChurchAdmin
         ? 'church_admin'
         : 'member';
@@ -872,7 +908,7 @@ class UserProvider extends ChangeNotifier {
       await prefs.setString('membership_status', restoredStatus);
       if (user.iglesiaActual.isNotEmpty &&
           user.iglesiaActual != 'Sin iglesia seleccionada') {
-        await prefs.setString('iglesia_guardada', user.iglesiaActual);
+        await prefs.setString('user_church_name', user.iglesiaActual);
         await AtrioDatabaseHelper.instance.guardarIglesiaNombre(
           user.iglesiaActual,
         );
@@ -922,6 +958,7 @@ class UserProvider extends ChangeNotifier {
       return await cancelarSolicitudCambioIglesia();
     }
 
+    ChurchQrManager.clearCache();
     _currentUser = user.copyWith(
       membershipStatus: 'none',
       clearRequestedChurch: true,
@@ -1070,6 +1107,7 @@ class UserProvider extends ChangeNotifier {
         deviceName: deviceName,
       );
 
+      ChurchQrManager.clearCache();
       _rawMeData = data;
       // Crear el modelo de usuario a partir del payload completo de Odoo
       _currentUser = UserModel.fromOdooJson(data);
@@ -1158,6 +1196,7 @@ class UserProvider extends ChangeNotifier {
         deviceName: deviceName,
       );
 
+      ChurchQrManager.clearCache();
       _rawMeData = data;
       UserModel user;
       try {
@@ -1284,6 +1323,7 @@ class UserProvider extends ChangeNotifier {
         deviceName: deviceName,
       );
 
+      ChurchQrManager.clearCache();
       _rawMeData = data;
       _currentUser = UserModel.fromOdooJson(data);
       _api.defaultChurchId = _currentUser?.iglesiaId;
@@ -1379,6 +1419,7 @@ class UserProvider extends ChangeNotifier {
 
     try {
       final data = await _api.createMyChurch(churchData);
+      ChurchQrManager.clearCache();
       _rawMeData = data;
       _currentUser = UserModel.fromOdooJson(data);
       _api.defaultChurchId = _currentUser?.iglesiaId;
@@ -1459,6 +1500,7 @@ class UserProvider extends ChangeNotifier {
       // Revocar sesión de Google para evitar autorelogueo en logout
       await AuthService.revokeGoogleSession();
 
+      ChurchQrManager.clearCache();
       _rawMeData = null;
       _currentUser = null;
       _api.defaultChurchId = null;
@@ -1645,6 +1687,7 @@ class UserProvider extends ChangeNotifier {
       }
 
       // 4. Limpieza del estado reactivo en memoria
+      ChurchQrManager.clearCache();
       _rawMeData = null;
       _currentUser = null;
       _api.defaultChurchId = null;
@@ -1698,6 +1741,7 @@ class UserProvider extends ChangeNotifier {
 
   /// Limpia la sesión únicamente en memoria local (compatibilidad).
   void clearSession() {
+    ChurchQrManager.clearCache();
     _rawMeData = null;
     _currentUser = null;
     _api.logoutLocal();

@@ -36,57 +36,75 @@ AppStage resolveStage(Map<String, dynamic>? me) {
   if (me == null || me.isEmpty) return AppStage.welcome;
 
   final role = me['role'] as String?;
-  final status = (me['membership_status'] ??
-          me['church_status'] ??
-          me['member']?['status'] ??
-          me['member']?['state'] ??
-          me['user']?['membership_status']) as String?;
+  final status =
+      (me['membership_status'] ??
+              me['church_status'] ??
+              me['member']?['status'] ??
+              me['member']?['state'] ??
+              me['user']?['membership_status'])
+          as String?;
   final church = me['church'] as Map<String, dynamic>?;
   final bool activeSubscription = church?['has_active_subscription'] == true;
 
   // Extracción robusta de identificadores de iglesia asignada o vinculada
-  final dynamic rawChurchId = church?['id'] ??
+  // Nota: `requested_church_id` representa una solicitud en curso, no una iglesia asignada.
+  final dynamic rawChurchId =
+      church?['id'] ??
       me['church_id'] ??
       me['iglesia_id'] ??
-      me['requested_church_id'] ??
       me['user']?['church_id'] ??
       me['member']?['church_id'];
 
   int? parsedChurchId;
   if (rawChurchId is int) {
     parsedChurchId = rawChurchId;
-  } else if (rawChurchId is List && rawChurchId.isNotEmpty && rawChurchId[0] is int) {
+  } else if (rawChurchId is List &&
+      rawChurchId.isNotEmpty &&
+      rawChurchId[0] is int) {
     parsedChurchId = rawChurchId[0] as int;
   } else if (rawChurchId is String) {
     parsedChurchId = int.tryParse(rawChurchId);
   }
 
-  final churchName = (church?['name'] ??
-          church?['display_name'] ??
-          me['church_name'] ??
-          me['iglesia_actual'] ??
-          me['iglesia_nombre']) as String?;
+  final churchName =
+      (church?['name'] ??
+              church?['display_name'] ??
+              me['church_name'] ??
+              me['iglesia_actual'] ??
+              me['iglesia_nombre'])
+          as String?;
 
   final bool isDemoChurch = UserModel.isDefaultOrDemoChurchName(churchName);
   final bool isDefaultPlatformId =
       parsedChurchId == AppConfig.defaultPlatformChurchId &&
-          (role == 'user' || role == null) &&
-          (status == null || status == 'none' || status == 'draft');
+      (role == 'user' || role == null) &&
+      (status == null || status == 'none' || status == 'draft');
 
-  final bool hasGenuineChurchData = !isDemoChurch &&
+  final bool hasGenuineChurchData =
+      !isDemoChurch &&
       !isDefaultPlatformId &&
       ((parsedChurchId != null && parsedChurchId > 0) ||
           (church != null &&
               church.isNotEmpty &&
               (church['id'] != null || church['name'] != null)));
 
+  final bool isPendingMembershipStatus =
+      status == 'membership_pending' ||
+      status == 'pending' ||
+      status == 'waiting' ||
+      status == 'in_review';
+
   if (role == 'platform_admin') return AppStage.platformAdmin;
-  if ((status == 'membership_pending' || status == 'pending') &&
-      !hasGenuineChurchData) {
+  if (isPendingMembershipStatus &&
+      role != 'member' &&
+      role != 'church_admin' &&
+      role != 'platform_admin') {
     return AppStage.waitingApproval;
   }
   if (role == 'church_admin') {
-    return activeSubscription ? AppStage.adminHome : AppStage.churchPendingActivation;
+    return activeSubscription
+        ? AppStage.adminHome
+        : AppStage.churchPendingActivation;
   }
   if ((role == 'member' || status == 'approved') && activeSubscription) {
     return AppStage.memberHome;

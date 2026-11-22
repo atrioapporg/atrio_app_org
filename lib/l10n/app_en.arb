@@ -2203,5 +2203,143 @@
         "type": "int"
       }
     }
+  },
+  "introTitulo1": "Find your\nfaith community",
+  "@introTitulo1": {
+    "description": "Title of the first onboarding slide"
+  },
+  "introSubtitulo1": "Discover churches near you.",
+  "@introSubtitulo1": {
+    "description": "Subtitle of the first onboarding slide"
+  },
+  "introTitulo2": "Live your faith\nin community",
+  "@introTitulo2": {
+    "description": "Title of the second onboarding slide"
+  },
+  "introSubtitulo2": "Receive news, activities,\nand messages.",
+  "@introSubtitulo2": {
+    "description": "Subtitle of the second onboarding slide"
+  },
+  "introTitulo3": "Everything closer\nto you",
+  "@introTitulo3": {
+    "description": "Title of the third onboarding slide"
+  },
+  "introSubtitulo3": "Request guidance,\nprayer, and services.",
+  "@introSubtitulo3": {
+    "description": "Subtitle of the third onboarding slide"
+  },
+  "introTitulo4": "Grow and share\nyour faith",
+  "@introTitulo4": {
+    "description": "Title of the fourth onboarding slide"
+  },
+  "introSubtitulo4": "Access devotionals,\ncourses, and resources.",
+  "@introSubtitulo4": {
+    "description": "Subtitle of the fourth onboarding slide"
+  },
+  "introSaltar": "Skip",
+  "@introSaltar": {
+    "description": "Button to skip onboarding"
+  },
+  "introSiguiente": "Next",
+  "@introSiguiente": {
+    "description": "Button to advance to next onboarding slide"
+  },
+  "introComenzar": "Get started",
+  "@introComenzar": {
+    "description": "Final onboarding button to continue into the app"
+  },
+  "verificacionComunicadosCooldown": "Announcements check (Cooldown)",
+  "@verificacionComunicadosCooldown": {
+    "description": "Title for announcement check cooldown setting"
+  },
+  "verificacionComunicadosDesc": "Minimum wait time between automatic checks when switching screens. Saves battery and mobile data.",
+  "@verificacionComunicadosDesc": {
+    "description": "Description for announcement check cooldown setting"
+  },
+  "cooldownMinutos": "{minutes} min",
+  "@cooldownMinutos": {
+    "description": "Minutes badge label for check interval",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "cooldownRapido": "2 min (Fast)",
+  "@cooldownRapido": {
+    "description": "Minimum slider label for cooldown"
+  },
+  "cooldownRecomendado": "3 min (Recommended)",
+  "@cooldownRecomendado": {
+    "description": "Recommended slider label for cooldown"
+  },
+  "cooldownAhorro": "5 min (Battery saver)",
+  "@cooldownAhorro": {
+    "description": "Maximum battery saver slider label for cooldown"
+  },
+  "comunidadYValoracion": "Community & Feedback",
+  "@comunidadYValoracion": {
+    "description": "Section title for rating and sharing the app"
+  },
+  "calificarApp": "Rate App",
+  "@calificarApp": {
+    "description": "Option to rate the application in the store"
+  },
+  "calificarAppDesc": "Share your experience on the store",
+  "@calificarAppDesc": {
+    "description": "Subtitle for the Rate App option"
+  },
+  "compartirApp": "Share App",
+  "@compartirApp": {
+    "description": "Option to share the application with others"
+  },
+  "compartirAppDesc": "Invite family and friends to join",
+  "@compartirAppDesc": {
+    "description": "Subtitle for the Share App option"
+  },
+  "compartirAppAsunto": "Join me on ATRIO",
+  "@compartirAppAsunto": {
+    "description": "Subject when sharing the app by email"
+  },
+  "compartirAppMensaje": "Live your faith in community with ATRIO. Download it here: {url}",
+  "@compartirAppMensaje": {
+    "description": "Default message when sharing the app download link",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "compartirAppPorWhatsApp": "Share via WhatsApp",
+  "@compartirAppPorWhatsApp": {
+    "description": "Action to share the app link via WhatsApp"
+  },
+  "compartirAppPorCorreo": "Share via Email",
+  "@compartirAppPorCorreo": {
+    "description": "Action to share the app link via Email"
+  },
+  "copiarEnlaceDescarga": "Copy download link",
+  "@copiarEnlaceDescarga": {
+    "description": "Action to copy the store link to clipboard"
+  },
+  "enlaceDescargaCopiado": "Download link copied to clipboard",
+  "@enlaceDescargaCopiado": {
+    "description": "Confirmation snackbar after copying download link"
+  },
+  "noSePudoAbrirTienda": "Could not open the app store.",
+  "@noSePudoAbrirTienda": {
+    "description": "Error message when opening the app store fails"
+  },
+  "qrMembresiaPendienteError": "Your membership in this congregation is still pending pastoral approval. The official QR code will be available once approved.",
+  "@qrMembresiaPendienteError": {
+    "description": "Error message when server returns 403 membership_pending while loading official QR code"
+  },
+  "qrRequiereSesionError": "Sign in to view and share your congregation's official QR code.",
+  "@qrRequiereSesionError": {
+    "description": "Error message when an unauthenticated user tries to open the official QR code"
+  },
+  "qrSinIglesiaAsignadaError": "You do not have an approved congregation assigned yet to generate the official QR code.",
+  "@qrSinIglesiaAsignadaError": {
+    "description": "Error message when the user has no approved congregation assigned to generate the official QR code"
   }
 }

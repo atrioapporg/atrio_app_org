@@ -89,10 +89,10 @@ import 'package:atrio/servicios/deep_link_service.dart';
 import 'package:atrio/servicios/device_notification_service.dart';
 import 'package:atrio/servicios/radio_player_service.dart';
 import 'package:atrio/servicios/token_storage_service.dart';
-import 'package:atrio/widgets/daily_prayer_modal_sheet.dart';
 import 'package:atrio/theme/atrio_feedback_theme.dart';
 import 'package:atrio/widgets/atrio_better_feedback.dart';
 import 'package:atrio/widgets/atrio_feedback_form.dart';
+import 'package:atrio/widgets/daily_prayer_modal_sheet.dart';
 import 'package:feedback/feedback.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -274,11 +274,7 @@ Future<void> main() async {
 
   // 7. Arrancar la app proyectando directamente la ruta calculada y compartiendo la instancia única de AtrioApi
   runApp(
-    AppState(
-      initialRoute: rutaInicial,
-      api: api,
-      tokenStorage: tokenStorage,
-    ),
+    AppState(initialRoute: rutaInicial, api: api, tokenStorage: tokenStorage),
   );
 }
 
@@ -310,7 +306,17 @@ class AppState extends StatelessWidget {
             navigatorKey: MyApp.navigatorKey,
           ),
         ),
-        ChangeNotifierProvider(create: (_) => IglesiaProvider()),
+        ChangeNotifierProxyProvider<UserProvider, IglesiaProvider>(
+          create: (_) => IglesiaProvider(),
+          update: (_, userProvider, iglesiaProvider) {
+            final provider = iglesiaProvider ?? IglesiaProvider();
+            provider.syncWithUser(
+              userProvider.currentUser,
+              isAuthenticated: userProvider.isAuthenticated,
+            );
+            return provider;
+          },
+        ),
         ChangeNotifierProvider(create: (_) => AporteProvider()),
         ChangeNotifierProvider(create: (_) => ProyectoSolidarioProvider()),
         ChangeNotifierProvider(create: (_) => BibliaProvider()),
@@ -348,8 +354,9 @@ class AppState extends StatelessWidget {
 
 /// Activa un disparo de prueba de la Oración Matutina 4 s después del arranque.
 /// Uso: `flutter run --dart-define=ATRIO_TEST_DAILY_NOTIF=true`
-const bool _kTestDailyNotification =
-    bool.fromEnvironment('ATRIO_TEST_DAILY_NOTIF');
+const bool _kTestDailyNotification = bool.fromEnvironment(
+  'ATRIO_TEST_DAILY_NOTIF',
+);
 
 class MyApp extends StatefulWidget {
   static final GlobalKey<NavigatorState> navigatorKey =
@@ -388,18 +395,21 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) {
         final userProvider = context.read<UserProvider>();
-        DeviceNotificationService.instance.initialize(
+        final activeLocale = context.read<AjustesProvider>().locale;
+        await DeviceNotificationService.instance.initialize(
           api: userProvider.api,
           userProvider: userProvider,
           navigatorKey: MyApp.navigatorKey,
         );
+        if (!mounted) return;
         DeepLinkService().initDeepLinks();
 
         // Inicialización y manejo de toque (redirección in-app) para la Palabra del Día
         final navContext = MyApp.navigatorKey.currentContext;
-        final activeLocale = context.read<AjustesProvider>().locale;
         final l10n =
-            (navContext != null ? AppLocalizations.of(navContext) : null) ??
+            (navContext != null && navContext.mounted
+                ? AppLocalizations.of(navContext)
+                : null) ??
             lookupAppLocalizations(
               AppLocalizations.supportedLocales.any(
                     (l) => l.languageCode == activeLocale.languageCode,
@@ -428,8 +438,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                           : 1,
                       'subtitulo': reference,
                       'verso': data['verse'] is int ? data['verse'] : null,
-                      'versoFin':
-                          data['verseEnd'] is int ? data['verseEnd'] : null,
+                      'versoFin': data['verseEnd'] is int
+                          ? data['verseEnd']
+                          : null,
                     },
                   );
                 }
@@ -441,7 +452,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                     context: currentCtx,
                     title: activeL10n.dailyPrayerMorningTitle,
                     reference: reference,
-                    body: data['body']?.toString() ??
+                    body:
+                        data['body']?.toString() ??
                         activeL10n.dailyPrayerDefaultBody,
                     onGoToChapter: abrirCapitulo,
                   );

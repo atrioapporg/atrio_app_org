@@ -8129,6 +8129,198 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'{size} pt'**
   String tamanoLetraActual(int size);
+
+  /// Título del primer slide de onboarding
+  ///
+  /// In es, this message translates to:
+  /// **'Encuentra tu\ncomunidad de fe'**
+  String get introTitulo1;
+
+  /// Subtítulo del primer slide de onboarding
+  ///
+  /// In es, this message translates to:
+  /// **'Descubre iglesias cercanas.'**
+  String get introSubtitulo1;
+
+  /// Título del segundo slide de onboarding
+  ///
+  /// In es, this message translates to:
+  /// **'Vive tu fe\nen comunidad'**
+  String get introTitulo2;
+
+  /// Subtítulo del segundo slide de onboarding
+  ///
+  /// In es, this message translates to:
+  /// **'Recibe noticias, actividades\ny mensajes.'**
+  String get introSubtitulo2;
+
+  /// Título del tercer slide de onboarding
+  ///
+  /// In es, this message translates to:
+  /// **'Todo más\ncerca de ti'**
+  String get introTitulo3;
+
+  /// Subtítulo del tercer slide de onboarding
+  ///
+  /// In es, this message translates to:
+  /// **'Solicita orientación,\noración y servicios.'**
+  String get introSubtitulo3;
+
+  /// Título del cuarto slide de onboarding
+  ///
+  /// In es, this message translates to:
+  /// **'Crece y comparte\ntu fe'**
+  String get introTitulo4;
+
+  /// Subtítulo del cuarto slide de onboarding
+  ///
+  /// In es, this message translates to:
+  /// **'Accede a reflexiones,\ncursos y recursos.'**
+  String get introSubtitulo4;
+
+  /// Botón para omitir el onboarding
+  ///
+  /// In es, this message translates to:
+  /// **'Saltar'**
+  String get introSaltar;
+
+  /// Botón para avanzar al siguiente slide del onboarding
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente'**
+  String get introSiguiente;
+
+  /// Botón final del onboarding para continuar a la app
+  ///
+  /// In es, this message translates to:
+  /// **'Comenzar'**
+  String get introComenzar;
+
+  /// Título de la configuración de espera entre verificaciones de comunicados
+  ///
+  /// In es, this message translates to:
+  /// **'Verificación de comunicados (Cooldown)'**
+  String get verificacionComunicadosCooldown;
+
+  /// Descripción de la configuración de espera de comunicados
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo mínimo de espera entre revisiones automáticas al cambiar de pantalla. Protege la batería y optimiza datos móviles.'**
+  String get verificacionComunicadosDesc;
+
+  /// Etiqueta de minutos para el intervalo de verificación
+  ///
+  /// In es, this message translates to:
+  /// **'{minutes} min'**
+  String cooldownMinutos(int minutes);
+
+  /// Etiqueta mínima del slider de cooldown
+  ///
+  /// In es, this message translates to:
+  /// **'2 min (Rápido)'**
+  String get cooldownRapido;
+
+  /// Etiqueta recomendada del slider de cooldown
+  ///
+  /// In es, this message translates to:
+  /// **'3 min (Recomendado)'**
+  String get cooldownRecomendado;
+
+  /// Etiqueta máxima de ahorro del slider de cooldown
+  ///
+  /// In es, this message translates to:
+  /// **'5 min (Ahorro)'**
+  String get cooldownAhorro;
+
+  /// Título de sección para calificar y compartir la aplicación
+  ///
+  /// In es, this message translates to:
+  /// **'Comunidad y valoración'**
+  String get comunidadYValoracion;
+
+  /// Opción para calificar la aplicación en la tienda
+  ///
+  /// In es, this message translates to:
+  /// **'Calificar la app'**
+  String get calificarApp;
+
+  /// Subtítulo de la opción para calificar la aplicación
+  ///
+  /// In es, this message translates to:
+  /// **'Cuéntanos tu experiencia en la tienda'**
+  String get calificarAppDesc;
+
+  /// Opción para compartir la aplicación con otras personas
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir ATRIO'**
+  String get compartirApp;
+
+  /// Subtítulo de la opción para compartir la aplicación
+  ///
+  /// In es, this message translates to:
+  /// **'Invita a familiares y amigos a unirse'**
+  String get compartirAppDesc;
+
+  /// Asunto al compartir la aplicación por correo
+  ///
+  /// In es, this message translates to:
+  /// **'Te invito a conocer ATRIO'**
+  String get compartirAppAsunto;
+
+  /// Mensaje predeterminado al compartir el enlace de la aplicación
+  ///
+  /// In es, this message translates to:
+  /// **'Vive tu fe en comunidad con ATRIO. Descárgala aquí: {url}'**
+  String compartirAppMensaje(String url);
+
+  /// Acción para compartir el enlace de la aplicación por WhatsApp
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir por WhatsApp'**
+  String get compartirAppPorWhatsApp;
+
+  /// Acción para compartir el enlace de la aplicación por correo electrónico
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir por correo'**
+  String get compartirAppPorCorreo;
+
+  /// Acción para copiar el enlace de la tienda al portapapeles
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar enlace de descarga'**
+  String get copiarEnlaceDescarga;
+
+  /// Confirmación al copiar el enlace de descarga
+  ///
+  /// In es, this message translates to:
+  /// **'Enlace de descarga copiado al portapapeles'**
+  String get enlaceDescargaCopiado;
+
+  /// Mensaje de error cuando falla la apertura de la tienda de aplicaciones
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo abrir la tienda de aplicaciones.'**
+  String get noSePudoAbrirTienda;
+
+  /// Mensaje cuando el servidor devuelve 403 membership_pending al solicitar el código QR oficial
+  ///
+  /// In es, this message translates to:
+  /// **'Tu membresía en esta congregación aún está pendiente de aprobación pastoral. El código QR oficial estará disponible una vez sea aprobada.'**
+  String get qrMembresiaPendienteError;
+
+  /// Mensaje cuando un usuario no autenticado intenta abrir el código QR oficial
+  ///
+  /// In es, this message translates to:
+  /// **'Inicia sesión para ver y compartir el código QR oficial de tu congregación.'**
+  String get qrRequiereSesionError;
+
+  /// Mensaje cuando el usuario no tiene una congregación aprobada asignada para generar el código QR
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no tienes una congregación aprobada asignada para generar el código QR oficial.'**
+  String get qrSinIglesiaAsignadaError;
 }
 
 class _AppLocalizationsDelegate

@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:atrio/atrio_api.dart';
 import 'package:atrio/data/app_config.dart';
 import 'package:atrio/data/atrio_database_helper.dart';
@@ -13,6 +11,7 @@ import 'package:atrio/providers/user_provider.dart';
 import 'package:atrio/servicios/auth_service.dart';
 import 'package:atrio/widgets/atrio_connectivity_alert.dart';
 import 'package:atrio/widgets/church_join_confirmation_modal.dart';
+import 'package:atrio/widgets/church_qr_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1139,48 +1138,15 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
             });
 
             // Si el usuario ya cuenta con iglesia asignada en Odoo, la sincronizamos localmente
+            // sobrescribiendo cualquier caché obsoleta previa.
+            ChurchQrManager.clearCache();
             if (tieneIglesiaOdoo) {
-              if (iglesiaGuardada == null || iglesiaGuardada.trim().isEmpty) {
-                final Map<String, dynamic> datosIglesia = {
-                  "id": user.iglesiaId ?? 1,
-                  "nombre": iglesiaNombre,
-                  "denominacion": "Cristiana",
-                  "calificacion": 5.0,
-                  "total_resenas": 1,
-                  "distancia": "Asignada",
-                  "es_verificada": true,
-                  "direccion": "",
-                  "plus_code": "",
-                  "telefono": user.telefono ?? "",
-                  "sitio_web": "",
-                  "proximo_culto": {
-                    "titulo": "Culto de Adoración",
-                    "dia_hora": "Domingo",
-                    "estado": "Abierto",
-                  },
-                  "horarios": [],
-                  "aviso_actual": {
-                    "titulo": "Comunidad asignada",
-                    "descripcion": "Tu congregación asignada en Odoo.",
-                  },
-                };
-                try {
-                  await iglesiaProvider.guardarIglesiaLocal(
-                    jsonEncode(datosIglesia),
-                  );
-                } catch (e) {
-                  debugPrint(
-                    '[AUTH] Advertencia guardando iglesia local en provider: $e',
-                  );
-                  await prefs.setString(
-                    'iglesia_guardada',
-                    jsonEncode(datosIglesia),
-                  );
-                }
-              }
+              await iglesiaProvider.syncWithUser(user, isAuthenticated: true);
               await AtrioDatabaseHelper.instance.guardarIglesiaNombre(
                 iglesiaNombre,
               );
+            } else {
+              await iglesiaProvider.syncWithUser(null, isAuthenticated: false);
             }
           }
         } catch (e) {
@@ -1579,11 +1545,17 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
             '⚠️ [Auth] Odoo 19 rechazó el id_token por discrepancia de audiencia de plataforma. '
             'Activando contingencia loginWithSocial con cuenta verificada en iOS...',
           );
-          final usuarioExistente = await AtrioDatabaseHelper.instance.getUsuario();
-          final String iglesiaExistente = (usuarioExistente != null &&
+          final usuarioExistente = await AtrioDatabaseHelper.instance
+              .getUsuario();
+          final String iglesiaExistente =
+              (usuarioExistente != null &&
                   usuarioExistente['iglesia_nombre'] != null &&
-                  usuarioExistente['iglesia_nombre'].toString().trim().isNotEmpty &&
-                  usuarioExistente['iglesia_nombre'].toString().trim() != 'Sin iglesia seleccionada')
+                  usuarioExistente['iglesia_nombre']
+                      .toString()
+                      .trim()
+                      .isNotEmpty &&
+                  usuarioExistente['iglesia_nombre'].toString().trim() !=
+                      'Sin iglesia seleccionada')
               ? usuarioExistente['iglesia_nombre'].toString().trim()
               : 'Sin iglesia seleccionada';
 
@@ -1601,8 +1573,8 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
           if (okSocial && mounted) {
             final String nombreUsuario =
                 userProvider.currentUser?.nombre.isNotEmpty == true
-                    ? userProvider.currentUser!.nombre
-                    : nombre;
+                ? userProvider.currentUser!.nombre
+                : nombre;
 
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(

@@ -311,7 +311,7 @@ void main() {
       // 2. Debe mostrar el banner de cambio de congregación pendiente
       expect(find.byType(ChangePendingBanner), findsWidgets);
       expect(
-        find.textContaining('Has solicitado cambio de iglesia'),
+        find.textContaining('Tu solicitud para trasladarte'),
         findsOneWidget,
       );
 

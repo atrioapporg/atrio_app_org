@@ -42,18 +42,17 @@ class _ChurchPosterPreviewScreenState extends State<ChurchPosterPreviewScreen> {
   Future<void> _resolveChurchUrl() async {
     final userProv = context.read<UserProvider>();
     final churchId = userProv.currentUser?.iglesiaId ?? 0;
-    final data = await ChurchQrManager.obtenerQr(
+    final result = await ChurchQrManager.obtenerQrDetallado(
       context: context,
       churchId: churchId,
     );
 
-    if (mounted) {
-      setState(() {
-        _qrBytes = data?.bytes;
-        _joinUrl = data?.joinUrl;
-        _isLoading = false;
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _qrBytes = result.bytes;
+      _joinUrl = result.joinUrl;
+      _isLoading = false;
+    });
   }
 
   Future<void> _compartirPorWhatsApp(String churchName, String joinUrl) async {

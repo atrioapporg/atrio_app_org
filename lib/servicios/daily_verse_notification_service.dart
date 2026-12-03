@@ -238,7 +238,7 @@ class DailyVerseNotificationService {
 
       await _plugin.zonedSchedule(
         baseNotificationId + i,
-        item.title,
+        _buildNotificationTitle(item),
         item.body,
         scheduledDate,
         _buildDetails(
@@ -257,6 +257,7 @@ class DailyVerseNotificationService {
     debugPrint(
       '🔔 [DailyVerse] Lote matutino programado: $total días desde $first ($scheduleMode)',
     );
+    await debugLogPendingNotifications();
   }
 
   /// 3b. Programa un lote de [days] notificaciones para la segunda hora diaria
@@ -294,7 +295,7 @@ class DailyVerseNotificationService {
 
       await _plugin.zonedSchedule(
         secondNotificationBaseId + i,
-        item.title,
+        _buildNotificationTitle(item, isEvening: true),
         item.body,
         scheduledDate,
         _buildDetails(
@@ -314,6 +315,7 @@ class DailyVerseNotificationService {
     debugPrint(
       '🔔 [DailyVerse] Segundo lote diario programado: $total días desde $first ($scheduleMode)',
     );
+    await debugLogPendingNotifications();
   }
 
   /// Cancela solo las notificaciones matutinas de ATRIO (no afecta otros avisos locales).
@@ -362,7 +364,7 @@ class DailyVerseNotificationService {
     if (delaySeconds <= 0) {
       await _plugin.show(
         _testNotificationId,
-        item.title,
+        _buildNotificationTitle(item),
         item.body,
         notificationDetails,
         payload: item.toPayload(),
@@ -372,7 +374,7 @@ class DailyVerseNotificationService {
           tz.TZDateTime.now(tz.local).add(Duration(seconds: delaySeconds));
       await _plugin.zonedSchedule(
         _testNotificationId,
-        item.title,
+        _buildNotificationTitle(item),
         item.body,
         scheduledDate,
         notificationDetails,
@@ -427,12 +429,43 @@ class DailyVerseNotificationService {
 
     const iosDetails = DarwinNotificationDetails(
       presentAlert: true,
+      presentBanner: true,
+      presentList: true,
       presentBadge: true,
       presentSound: true,
-      interruptionLevel: InterruptionLevel.timeSensitive,
+      threadIdentifier: 'atrio_daily_verse',
+      interruptionLevel: InterruptionLevel.active,
     );
 
     return NotificationDetails(android: androidDetails, iOS: iosDetails);
+  }
+
+  /// Construye el título de la notificación adaptado por plataforma.
+  /// En Android conserva [item.title] intacto (el detalle completo va en BigTextStyleInformation).
+  /// En iOS replica el estilo nativo limpio: "☀️ Oración Matutina - Salmos 23:1".
+  String _buildNotificationTitle(
+    DailyVerseNotificationItem item, {
+    bool isEvening = false,
+  }) {
+    if (!kIsWeb && Platform.isIOS) {
+      final prefix = isEvening ? '🌙 ' : '☀️ ';
+      return '$prefix${item.title} - ${item.reference}';
+    }
+    return item.title;
+  }
+
+  /// Registra en consola (solo en modo debug) las notificaciones pendientes en el sistema
+  /// para verificar el registro efectivo en UNUserNotificationCenter (iOS) / AlarmManager (Android).
+  Future<void> debugLogPendingNotifications() async {
+    if (!kDebugMode || !_isInitialized) return;
+    try {
+      final pending = await _plugin.pendingNotificationRequests();
+      debugPrint(
+        '📋 [DailyVerse] Notificaciones pendientes en el sistema (${tz.local.name}): ${pending.length}',
+      );
+    } catch (e) {
+      debugPrint('⚠️ [DailyVerse] Error consultando pendientes: $e');
+    }
   }
 
   /// Usa alarmas exactas si el sistema lo permite; si no (Android 14+ sin
@@ -475,17 +508,26 @@ class DailyVerseNotificationService {
   }
 
   /// Resuelve el huso horario local del dispositivo en Dart puro a partir de su UTC offset,
-  /// priorizando los mercados principales de ATRIO (República Dominicana UTC-4 y Honduras UTC-6).
+  /// priorizando zonas IANA canónicas (reconocidas por iOS NSTimeZone) en los mercados de ATRIO.
   void _configureLocalTimeZone() {
     try {
       final Duration offset = DateTime.now().timeZoneOffset;
-      if (offset.inHours == -4) {
-        tz.setLocalLocation(tz.getLocation('America/Santo_Domingo'));
-        return;
-      }
-      if (offset.inHours == -6) {
-        tz.setLocalLocation(tz.getLocation('America/Tegucigalpa'));
-        return;
+      const Map<int, String> preferredByHour = {
+        -8: 'America/Los_Angeles',
+        -7: 'America/Denver',
+        -6: 'America/Tegucigalpa',
+        -5: 'America/New_York',
+        -4: 'America/Santo_Domingo',
+        -3: 'America/Argentina/Buenos_Aires',
+        0: 'Europe/London',
+        1: 'Europe/Madrid',
+      };
+      if (offset.inMinutes % 60 == 0) {
+        final String? preferred = preferredByHour[offset.inHours];
+        if (preferred != null) {
+          tz.setLocalLocation(tz.getLocation(preferred));
+          return;
+        }
       }
       final int offsetMs = offset.inMilliseconds;
       for (final location in tz.timeZoneDatabase.locations.values) {

@@ -1,42 +1,27 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../l10n/app_localizations.dart';
 
 class IntroEncuentraScreen extends StatefulWidget {
   static const routeName = 'intro_encuentra_screen';
   const IntroEncuentraScreen({super.key});
 
   @override
-  State createState() => _IntroEncuentraScreenState();
+  State<IntroEncuentraScreen> createState() => _IntroEncuentraScreenState();
 }
 
-class _IntroEncuentraScreenState extends State {
+class _IntroEncuentraScreenState extends State<IntroEncuentraScreen> {
+  static const Color _azulFondo = Color(0xFF072B4F);
+  static const Color _amarilloOro = Color(0xFFE5A023);
+  static const Color _blancoFondo = Color(0xFFFAF7F0);
+
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  final List<Map<String, String>> _introData = [
-    {
-      'title': 'Encuentra tu\ncomunidad de fe',
-      'subtitle': 'Descubre iglesias cercanas.',
-      'image': 'assets/images/intro_encuentra.png',
-    },
-    {
-      'title': 'Vive tu fe\nen comunidad',
-      'subtitle': 'Recibe noticias, actividades\ny mensajes.',
-      'image': 'assets/images/intro_conecta.png',
-    },
-    {
-      'title': 'Todo más\ncerca de ti',
-      'subtitle': 'Solicita orientación,\noración y servicios.',
-      'image': 'assets/images/intro_solicitudes.png',
-    },
-    {
-      'title': 'Crece y comparte\ntu fe',
-      'subtitle': 'Accede a reflexiones,\ncursos y recursos.',
-      'image': 'assets/images/intro_crece.png',
-    },
-  ];
-
-  Future _finalizarIntro() async {
+  Future<void> _finalizarIntro() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('intro_vista', true);
     if (!mounted) return;
@@ -55,205 +40,212 @@ class _IntroEncuentraScreenState extends State {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final safeAreaTop = MediaQuery.of(context).padding.top;
-    final safeAreaBottom = MediaQuery.of(context).padding.bottom;
-    final usableHeight = screenHeight - safeAreaTop - safeAreaBottom;
+    final padding = MediaQuery.paddingOf(context);
+    final usableHeight = math.max(
+      1.0,
+      screenHeight - padding.top - padding.bottom,
+    );
 
-    const Color azulFondo = Color(0xFF072B4F);
-    const Color amarilloOro = Color(0xFFE5A023);
-    const Color blancoFondo = Color(0xFFFAF7F0);
+    final slides = <_OnboardingSlideData>[
+      _OnboardingSlideData(
+        title: l10n.introTitulo1,
+        subtitle: l10n.introSubtitulo1,
+        imagePath: 'assets/images/intro_encuentra.png',
+      ),
+      _OnboardingSlideData(
+        title: l10n.introTitulo2,
+        subtitle: l10n.introSubtitulo2,
+        imagePath: 'assets/images/intro_conecta.png',
+      ),
+      _OnboardingSlideData(
+        title: l10n.introTitulo3,
+        subtitle: l10n.introSubtitulo3,
+        imagePath: 'assets/images/intro_solicitudes.png',
+      ),
+      _OnboardingSlideData(
+        title: l10n.introTitulo4,
+        subtitle: l10n.introSubtitulo4,
+        imagePath: 'assets/images/intro_crece.png',
+      ),
+    ];
+
+    final bool isLastPage = _currentPage == slides.length - 1;
 
     return Scaffold(
-      backgroundColor: azulFondo,
+      backgroundColor: _azulFondo,
       body: SafeArea(
         bottom: true,
-        child: SizedBox(
-          width: screenWidth,
-          height: usableHeight,
-          child: Column(
-            children: [
-              // 2. Encabezado Superior (Logo Horizontal Atrio)
-              SizedBox(
-                height: usableHeight * 0.08,
-                child: Center(
-                  child: Image.asset(
-                    'assets/images/logo_encabezado_sinfondo.png',
-                    height: usableHeight * 0.060,
-                    fit: BoxFit.contain,
-                  ),
-                ),
+        child: Column(
+          children: [
+            _OnboardingHeader(usableHeight: usableHeight),
+            Expanded(
+              child: PageView.builder(
+                controller: _pageController,
+                onPageChanged: (index) {
+                  setState(() {
+                    _currentPage = index;
+                  });
+                },
+                itemCount: slides.length,
+                itemBuilder: (context, index) {
+                  return _OnboardingSlide(
+                    data: slides[index],
+                    screenWidth: screenWidth,
+                    usableHeight: usableHeight,
+                    cardColor: _blancoFondo,
+                  );
+                },
               ),
-              // Fin Encabezado Superior--------------
+            ),
+            _OnboardingBottomBar(
+              azulFondo: _azulFondo,
+              amarilloOro: _amarilloOro,
+              blancoFondo: _blancoFondo,
+              skipLabel: l10n.introSaltar,
+              nextLabel: isLastPage ? l10n.introComenzar : l10n.introSiguiente,
+              currentPage: _currentPage,
+              totalPages: slides.length,
+              onSkip: _finalizarIntro,
+              onNext: () {
+                if (isLastPage) {
+                  _finalizarIntro();
+                } else {
+                  _pageController.nextPage(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-              // 3. Área dinámica PageView
-              Expanded(
-                child: PageView.builder(
-                  controller: _pageController,
-                  onPageChanged: (index) {
-                    setState(() {
-                      _currentPage = index;
-                    });
-                  },
-                  itemCount: _introData.length,
-                  itemBuilder: (context, index) {
-                    return _buildPageItem(
-                      title: _introData[index]['title']!,
-                      subtitle: _introData[index]['subtitle']!,
-                      imagePath: _introData[index]['image']!,
-                      screenWidth: screenWidth,
-                      usableHeight: usableHeight,
-                      blancoFondo: blancoFondo,
-                    );
-                  },
-                ),
-              ),
+class _OnboardingSlideData {
+  final String title;
+  final String subtitle;
+  final String imagePath;
 
-              // 4. Barra de navegación inferior fija
-              Container(
-                width: screenWidth,
-                height: usableHeight * 0.12,
-                color: blancoFondo,
-                padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.06),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    TextButton(
-                      onPressed: _finalizarIntro,
-                      child: Text(
-                        'Saltar',
-                        style: TextStyle(
-                          color: azulFondo,
-                          fontSize: screenWidth * 0.04,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: List.generate(
-                        _introData.length,
-                        (index) => _buildDot(
-                          index == _currentPage,
-                          amarilloOro,
-                          screenWidth,
-                        ),
-                      ),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: amarilloOro,
-                        foregroundColor: azulFondo,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            screenWidth * 0.03,
-                          ),
-                        ),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: screenWidth * 0.05,
-                          vertical: usableHeight * 0.015,
-                        ),
-                      ),
-                      onPressed: () {
-                        if (_currentPage == _introData.length - 1) {
-                          _finalizarIntro();
-                        } else {
-                          _pageController.nextPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeInOut,
-                          );
-                        }
-                      },
-                      child: Text(
-                        _currentPage == _introData.length - 1
-                            ? 'Comenzar'
-                            : 'Siguiente',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: screenWidth * 0.038,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+  const _OnboardingSlideData({
+    required this.title,
+    required this.subtitle,
+    required this.imagePath,
+  });
+}
+
+class _OnboardingHeader extends StatelessWidget {
+  final double usableHeight;
+
+  const _OnboardingHeader({required this.usableHeight});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: math.max(48.0, usableHeight * 0.08),
+      child: Center(
+        child: ExcludeSemantics(
+          child: Image.asset(
+            'assets/images/logo_encabezado_sinfondo.png',
+            height: math.max(32.0, usableHeight * 0.055),
+            fit: BoxFit.contain,
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildPageItem({
-    required String title,
-    required String subtitle,
-    required String imagePath,
-    required double screenWidth,
-    required double usableHeight,
-    required Color blancoFondo,
-  }) {
+class _OnboardingSlide extends StatelessWidget {
+  final _OnboardingSlideData data;
+  final double screenWidth;
+  final double usableHeight;
+  final Color cardColor;
+
+  const _OnboardingSlide({
+    required this.data,
+    required this.screenWidth,
+    required this.usableHeight,
+    required this.cardColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final double titleFontSize = (screenWidth * 0.064).clamp(22.0, 30.0);
+    final double subtitleFontSize = (screenWidth * 0.038).clamp(14.0, 17.0);
+
     return Column(
       children: [
-        SizedBox(height: usableHeight * 0.02),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: screenWidth * 0.068,
-            fontWeight: FontWeight.bold,
-            height: 1.15,
+        SizedBox(height: math.max(8.0, usableHeight * 0.015)),
+        Padding(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 24),
+          child: Column(
+            children: [
+              Text(
+                data.title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: titleFontSize,
+                  fontWeight: FontWeight.bold,
+                  height: 1.15,
+                ),
+              ),
+              SizedBox(height: math.max(8.0, usableHeight * 0.012)),
+              Text(
+                data.subtitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.78),
+                  fontSize: subtitleFontSize,
+                  height: 1.3,
+                ),
+              ),
+            ],
           ),
         ),
-        SizedBox(height: usableHeight * 0.012),
-        Text(
-          subtitle,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white70,
-            fontSize: screenWidth * 0.038,
-          ),
-        ),
-        SizedBox(height: usableHeight * 0.02),
         Expanded(
-          child: Container(
-            width: screenWidth * 0.85,
-            decoration: BoxDecoration(
-              color: blancoFondo,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(screenWidth * 0.07),
-                topRight: Radius.circular(screenWidth * 0.07),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 24),
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
               ),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(screenWidth * 0.07),
-                topRight: Radius.circular(screenWidth * 0.07),
-              ),
-              child: Image.asset(
-                imagePath,
-                fit: BoxFit.cover,
-                width: double.infinity,
-                height: double.infinity,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    decoration: BoxDecoration(
+              padding: const EdgeInsetsDirectional.all(12),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset(
+                  data.imagePath,
+                  fit: BoxFit.contain,
+                  width: double.infinity,
+                  height: double.infinity,
+                  errorBuilder: (context, error, stackTrace) {
+                    return ColoredBox(
                       color: Colors.grey.shade200,
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(screenWidth * 0.07),
-                        topRight: Radius.circular(screenWidth * 0.07),
+                      child: Center(
+                        child: Icon(
+                          Icons.image_not_supported_outlined,
+                          size: math.min(64.0, screenWidth * 0.15),
+                          color: Colors.grey.shade400,
+                        ),
                       ),
-                    ),
-                    child: Center(
-                      child: Icon(
-                        Icons.image_not_supported_outlined,
-                        size: screenWidth * 0.15,
-                        color: Colors.grey.shade400,
-                      ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -261,16 +253,130 @@ class _IntroEncuentraScreenState extends State {
       ],
     );
   }
+}
 
-  Widget _buildDot(bool isActive, Color activeColor, double screenWidth) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.01),
-      height: screenWidth * 0.02,
-      width: isActive ? screenWidth * 0.035 : screenWidth * 0.02,
+class _OnboardingBottomBar extends StatelessWidget {
+  final Color azulFondo;
+  final Color amarilloOro;
+  final Color blancoFondo;
+  final String skipLabel;
+  final String nextLabel;
+  final int currentPage;
+  final int totalPages;
+  final VoidCallback onSkip;
+  final VoidCallback onNext;
+
+  const _OnboardingBottomBar({
+    required this.azulFondo,
+    required this.amarilloOro,
+    required this.blancoFondo,
+    required this.skipLabel,
+    required this.nextLabel,
+    required this.currentPage,
+    required this.totalPages,
+    required this.onSkip,
+    required this.onNext,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 76),
       decoration: BoxDecoration(
-        color: isActive ? activeColor : Colors.grey.shade300,
-        borderRadius: BorderRadius.circular(screenWidth * 0.01),
+        color: blancoFondo,
+        border: const Border(
+          top: BorderSide(color: Color(0xFFE5E0D5)),
+        ),
+      ),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 20,
+        vertical: 14,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          TextButton(
+            onPressed: onSkip,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
+            ),
+            child: Text(
+              skipLabel,
+              style: TextStyle(
+                color: azulFondo,
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          _OnboardingPageIndicator(
+            count: totalPages,
+            currentIndex: currentPage,
+            activeColor: amarilloOro,
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: amarilloOro,
+              foregroundColor: azulFondo,
+              elevation: 0,
+              minimumSize: const Size(48, 48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 20,
+                vertical: 12,
+              ),
+            ),
+            onPressed: onNext,
+            child: Text(
+              nextLabel,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OnboardingPageIndicator extends StatelessWidget {
+  final int count;
+  final int currentIndex;
+  final Color activeColor;
+
+  const _OnboardingPageIndicator({
+    required this.count,
+    required this.currentIndex,
+    required this.activeColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(count, (index) {
+          final bool isActive = index == currentIndex;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            margin: const EdgeInsetsDirectional.symmetric(horizontal: 4),
+            height: 8,
+            width: isActive ? 16 : 8,
+            decoration: BoxDecoration(
+              color: isActive ? activeColor : Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          );
+        }),
       ),
     );
   }

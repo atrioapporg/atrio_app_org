@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 import 'package:atrio/l10n/app_localizations.dart';
 import 'package:atrio/modelos/admin_models.dart';
 import 'package:atrio/providers/admin_provider.dart';
 import 'package:atrio/widgets/atrio_connectivity_alert.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 /// Pantalla completa de gestión y atención pastoral de solicitudes (Odoo 19 /admin/requests).
 /// Permite filtrar por estado (nueva, en_progreso, respondida, rechazada), por tipo y responder en tiempo real.
@@ -18,7 +18,8 @@ class AdminRequestsScreen extends StatefulWidget {
 }
 
 class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
-  String _selectedStatus = 'all'; // 'all', 'nueva', 'en_progreso', 'respondida', 'rechazada'
+  String _selectedStatus =
+      'all'; // 'all', 'nueva', 'en_progreso', 'respondida', 'rechazada'
   String _selectedType = 'all'; // 'all', 'oracion', 'ayuda', 'consejeria'
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -61,10 +62,10 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
             onPressed: () async {
               final bool hasInternet =
                   await AtrioConnectivityAlert.checkAndNotify(
-                context,
-                onRetry: () =>
-                    context.read<AdminProvider>().loadChurchRequests(),
-              );
+                    context,
+                    onRetry: () =>
+                        context.read<AdminProvider>().loadChurchRequests(),
+                  );
               if (hasInternet && context.mounted) {
                 context.read<AdminProvider>().loadChurchRequests();
               }
@@ -101,7 +102,8 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                   );
                 }
 
-                if (provider.errorMessage != null && provider.churchRequests.isEmpty) {
+                if (provider.errorMessage != null &&
+                    provider.churchRequests.isEmpty) {
                   return _ErrorNotice(
                     message: provider.errorMessage!,
                     onRetry: () => provider.loadChurchRequests(),
@@ -110,7 +112,8 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
 
                 final filtered = provider.churchRequests.where((req) {
                   // Filtro por estado
-                  if (_selectedStatus != 'all' && req.state != _selectedStatus) {
+                  if (_selectedStatus != 'all' &&
+                      req.state != _selectedStatus) {
                     return false;
                   }
                   // Filtro por tipo
@@ -119,18 +122,22 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                   }
                   // Filtro por texto de búsqueda
                   if (_searchQuery.isNotEmpty) {
-                    final matchTitle = req.title.toLowerCase().contains(_searchQuery);
-                    final matchReq = req.requesterName.toLowerCase().contains(_searchQuery);
-                    final matchMsg = req.message.toLowerCase().contains(_searchQuery);
+                    final matchTitle = req.title.toLowerCase().contains(
+                      _searchQuery,
+                    );
+                    final matchReq = req.requesterName.toLowerCase().contains(
+                      _searchQuery,
+                    );
+                    final matchMsg = req.message.toLowerCase().contains(
+                      _searchQuery,
+                    );
                     if (!matchTitle && !matchReq && !matchMsg) return false;
                   }
                   return true;
                 }).toList();
 
                 if (filtered.isEmpty) {
-                  return _EmptyRequestsNotice(
-                    selectedStatus: _selectedStatus,
-                  );
+                  return _EmptyRequestsNotice(selectedStatus: _selectedStatus);
                 }
 
                 return RefreshIndicator(
@@ -162,7 +169,10 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
     );
   }
 
-  void _openAnswerDialog(BuildContext context, AdminChurchRequestModel request) {
+  void _openAnswerDialog(
+    BuildContext context,
+    AdminChurchRequestModel request,
+  ) {
     showDialog(
       context: context,
       builder: (ctx) => _PastoralAnswerModal(request: request),
@@ -185,9 +195,9 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
 
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
-    final ok = await context
-        .read<AdminProvider>()
-        .approveChurchRequest(requestId: requestId);
+    final ok = await context.read<AdminProvider>().approveChurchRequest(
+      requestId: requestId,
+    );
     if (ok && mounted) {
       messenger.showSnackBar(
         SnackBar(
@@ -235,9 +245,20 @@ class _FilterSection extends StatelessWidget {
           TextField(
             controller: searchController,
             onChanged: onSearchChanged,
+            textAlignVertical: TextAlignVertical.center,
             decoration: InputDecoration(
-              hintText: l10n?.buscarPorNombreOTitulo ?? 'Buscar por solicitante o título...',
-              prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF072B4F)),
+              hintText:
+                  l10n?.buscarPorNombreOTitulo ??
+                  'Buscar por solicitante o título...',
+              isDense: true,
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 44,
+                minHeight: 44,
+              ),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: Color(0xFF072B4F),
+              ),
               suffixIcon: searchQuery.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear_rounded),
@@ -249,7 +270,10 @@ class _FilterSection extends StatelessWidget {
                   : null,
               filled: true,
               fillColor: const Color(0xFFF8FAFC),
-              contentPadding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 10),
+              contentPadding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -339,7 +363,10 @@ class _StatusFilterChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: 14, vertical: 6),
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: 14,
+          vertical: 6,
+        ),
         decoration: BoxDecoration(
           color: isSelected ? azulFondo : const Color(0xFFF1F5F9),
           borderRadius: BorderRadius.circular(20),
@@ -423,7 +450,10 @@ class _AdminRequestCard extends StatelessWidget {
             children: [
               // Badge de Tipo
               Container(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: azulFondo.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
@@ -431,7 +461,11 @@ class _AdminRequestCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(_resolveTypeIcon(request.type), size: 14, color: azulFondo),
+                    Icon(
+                      _resolveTypeIcon(request.type),
+                      size: 14,
+                      color: azulFondo,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       typeLabel,
@@ -447,7 +481,10 @@ class _AdminRequestCard extends StatelessWidget {
 
               // Badge de Estado
               Container(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: statusStyle.backgroundColor,
                   borderRadius: BorderRadius.circular(8),
@@ -479,7 +516,11 @@ class _AdminRequestCard extends StatelessWidget {
           // 3. Feligrés solicitante y fecha
           Row(
             children: [
-              const Icon(Icons.person_rounded, size: 14, color: Color(0xFF64748B)),
+              const Icon(
+                Icons.person_rounded,
+                size: 14,
+                color: Color(0xFF64748B),
+              ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
@@ -494,7 +535,11 @@ class _AdminRequestCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.calendar_today_rounded, size: 12, color: Color(0xFF94A3B8)),
+              const Icon(
+                Icons.calendar_today_rounded,
+                size: 12,
+                color: Color(0xFF94A3B8),
+              ),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
@@ -531,7 +576,8 @@ class _AdminRequestCard extends StatelessWidget {
           ),
 
           // 5. Respuesta Pastoral previa (si existe)
-          if (request.response != null && request.response!.trim().isNotEmpty) ...[
+          if (request.response != null &&
+              request.response!.trim().isNotEmpty) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
@@ -546,10 +592,15 @@ class _AdminRequestCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.check_circle_rounded, size: 14, color: Color(0xFF15803D)),
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        size: 14,
+                        color: Color(0xFF15803D),
+                      ),
                       const SizedBox(width: 4),
                       Text(
-                        l10n?.respuestaPastoralEmitida ?? 'Respuesta Pastoral Emitida',
+                        l10n?.respuestaPastoralEmitida ??
+                            'Respuesta Pastoral Emitida',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -573,7 +624,8 @@ class _AdminRequestCard extends StatelessWidget {
           ],
 
           // 6. Motivo de rechazo (si aplica)
-          if (request.rejectionReason != null && request.rejectionReason!.trim().isNotEmpty) ...[
+          if (request.rejectionReason != null &&
+              request.rejectionReason!.trim().isNotEmpty) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
@@ -586,10 +638,7 @@ class _AdminRequestCard extends StatelessWidget {
               child: Text(
                 l10n?.solicitudRechazadaMotivo(request.rejectionReason!) ??
                     'Rechazada: ${request.rejectionReason}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF991B1B),
-                ),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF991B1B)),
               ),
             ),
           ],
@@ -625,8 +674,12 @@ class _AdminRequestCard extends StatelessWidget {
                         : (l10n?.responderAhora ?? 'Responder Ahora'),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: request.isAnswered ? azulFondo : amarilloOro,
-                    foregroundColor: request.isAnswered ? Colors.white : azulFondo,
+                    backgroundColor: request.isAnswered
+                        ? azulFondo
+                        : amarilloOro,
+                    foregroundColor: request.isAnswered
+                        ? Colors.white
+                        : azulFondo,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -791,12 +844,20 @@ class _PastoralAnswerModalState extends State<_PastoralAnswerModal> {
       actionsPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
       title: Row(
         children: [
-          const Icon(Icons.volunteer_activism_rounded, color: azulFondo, size: 24),
+          const Icon(
+            Icons.volunteer_activism_rounded,
+            color: azulFondo,
+            size: 24,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               l10n?.responderSolicitud ?? 'Responder Petición',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: azulFondo),
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+                color: azulFondo,
+              ),
             ),
           ),
         ],
@@ -822,7 +883,11 @@ class _PastoralAnswerModalState extends State<_PastoralAnswerModal> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.person_pin_rounded, size: 14, color: azulFondo),
+                      const Icon(
+                        Icons.person_pin_rounded,
+                        size: 14,
+                        color: azulFondo,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -847,7 +912,9 @@ class _PastoralAnswerModalState extends State<_PastoralAnswerModal> {
                       height: 1.35,
                     ),
                     maxLines: _isExpanded ? null : 2,
-                    overflow: _isExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
+                    overflow: _isExpanded
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
                   ),
                   if (widget.request.message.length > 70) ...[
                     GestureDetector(
@@ -855,7 +922,9 @@ class _PastoralAnswerModalState extends State<_PastoralAnswerModal> {
                       child: Padding(
                         padding: const EdgeInsetsDirectional.only(top: 4),
                         child: Text(
-                          _isExpanded ? (l10n?.verMenos ?? 'Ver menos') : (l10n?.verMas ?? 'Ver más'),
+                          _isExpanded
+                              ? (l10n?.verMenos ?? 'Ver menos')
+                              : (l10n?.verMas ?? 'Ver más'),
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -872,8 +941,13 @@ class _PastoralAnswerModalState extends State<_PastoralAnswerModal> {
 
             // Campo de respuesta pastoral
             Text(
-              l10n?.escribirRespuestaPastoral ?? 'Escribe tu mensaje pastoral para el feligrés...',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+              l10n?.escribirRespuestaPastoral ??
+                  'Escribe tu mensaje pastoral para el feligrés...',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF334155),
+              ),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -890,7 +964,9 @@ class _PastoralAnswerModalState extends State<_PastoralAnswerModal> {
                 height: 1.4,
               ),
               decoration: InputDecoration(
-                hintText: l10n?.placeholderRespuestaPastoral ?? 'Escribe tu respuesta aquí...',
+                hintText:
+                    l10n?.placeholderRespuestaPastoral ??
+                    'Escribe tu respuesta aquí...',
                 hintStyle: const TextStyle(
                   color: Color(0xFF94A3B8),
                   fontSize: 13,
@@ -922,7 +998,10 @@ class _PastoralAnswerModalState extends State<_PastoralAnswerModal> {
           onPressed: _isSending ? null : () => Navigator.pop(context),
           child: Text(
             MaterialLocalizations.of(context).cancelButtonLabel,
-            style: const TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              color: Color(0xFF64748B),
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
         ElevatedButton(
@@ -931,16 +1010,27 @@ class _PastoralAnswerModalState extends State<_PastoralAnswerModal> {
             backgroundColor: amarilloOro,
             foregroundColor: azulFondo,
             elevation: 0,
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 18,
+              vertical: 12,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
           child: _isSending
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: azulFondo),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: azulFondo,
+                  ),
                 )
-              : Text(l10n?.enviarRespuesta ?? 'Enviar Respuesta', style: const TextStyle(fontWeight: FontWeight.bold)),
+              : Text(
+                  l10n?.enviarRespuesta ?? 'Enviar Respuesta',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
         ),
       ],
     );
@@ -1059,7 +1149,10 @@ class _PastoralRejectModalState extends State<_PastoralRejectModal> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.8),
+              borderSide: const BorderSide(
+                color: Color(0xFFDC2626),
+                width: 1.8,
+              ),
             ),
           ),
         ),
@@ -1069,7 +1162,10 @@ class _PastoralRejectModalState extends State<_PastoralRejectModal> {
           onPressed: _isSending ? null : () => Navigator.pop(context),
           child: Text(
             MaterialLocalizations.of(context).cancelButtonLabel,
-            style: const TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              color: Color(0xFF64748B),
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
         ElevatedButton(
@@ -1077,17 +1173,28 @@ class _PastoralRejectModalState extends State<_PastoralRejectModal> {
             backgroundColor: const Color(0xFFDC2626),
             foregroundColor: Colors.white,
             elevation: 0,
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 18,
+              vertical: 12,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
           onPressed: _isSending ? null : _submitReject,
           child: _isSending
               ? const SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 )
-              : Text(l10n?.rechazarSolicitud ?? 'Rechazar', style: const TextStyle(fontWeight: FontWeight.bold)),
+              : Text(
+                  l10n?.rechazarSolicitud ?? 'Rechazar',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
         ),
       ],
     );
@@ -1102,9 +1209,9 @@ class _PastoralRejectModalState extends State<_PastoralRejectModal> {
 
     setState(() => _isSending = true);
     final ok = await context.read<AdminProvider>().rejectChurchRequest(
-          requestId: widget.requestId,
-          reason: _reasonController.text.trim(),
-        );
+      requestId: widget.requestId,
+      reason: _reasonController.text.trim(),
+    );
 
     if (mounted) {
       setState(() => _isSending = false);
@@ -1145,7 +1252,8 @@ class _EmptyRequestsNotice extends StatelessWidget {
             const Icon(Icons.inbox_rounded, size: 64, color: Color(0xFFCBD5E1)),
             const SizedBox(height: 16),
             Text(
-              l10n?.sinSolicitudesRecientes ?? 'No hay solicitudes en esta sección',
+              l10n?.sinSolicitudesRecientes ??
+                  'No hay solicitudes en esta sección',
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 16,
@@ -1178,7 +1286,11 @@ class _ErrorNotice extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline_rounded, size: 48, color: Colors.red),
+            const Icon(
+              Icons.error_outline_rounded,
+              size: 48,
+              color: Colors.red,
+            ),
             const SizedBox(height: 12),
             Text(
               message,
@@ -1190,9 +1302,9 @@ class _ErrorNotice extends StatelessWidget {
               onPressed: () async {
                 final bool hasInternet =
                     await AtrioConnectivityAlert.checkAndNotify(
-                  context,
-                  onRetry: onRetry,
-                );
+                      context,
+                      onRetry: onRetry,
+                    );
                 if (hasInternet) {
                   onRetry();
                 }

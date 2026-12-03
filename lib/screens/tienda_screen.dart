@@ -1235,13 +1235,15 @@ class _TiendaScreenState extends State<TiendaScreen> {
 
                     // Buscador reactivo de productos
                     Container(
-                      height: usableHeight * 0.052,
+                      constraints: const BoxConstraints(minHeight: 48),
+                      alignment: AlignmentDirectional.center,
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(screenWidth * 0.03),
                       ),
                       child: TextField(
                         controller: _searchController,
+                        textAlignVertical: TextAlignVertical.center,
                         decoration: InputDecoration(
                           hintText:
                               l10n?.buscarProductosPlaceholder ??
@@ -1249,6 +1251,11 @@ class _TiendaScreenState extends State<TiendaScreen> {
                           hintStyle: TextStyle(
                             color: Colors.grey.shade500,
                             fontSize: screenWidth * 0.035,
+                          ),
+                          isDense: true,
+                          prefixIconConstraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 44,
                           ),
                           prefixIcon: Icon(
                             Icons.search,
@@ -1268,8 +1275,10 @@ class _TiendaScreenState extends State<TiendaScreen> {
                                 )
                               : null,
                           border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(
-                            vertical: usableHeight * 0.013,
+                          contentPadding:
+                              const EdgeInsetsDirectional.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
                           ),
                         ),
                       ),

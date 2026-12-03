@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/ajustes_provider.dart';
+import '../servicios/daily_verse_notification_service.dart';
 
 /// Tarjeta moderna de configuración para las notificaciones diarias del Versículo del Día.
 ///
@@ -117,6 +118,8 @@ class DailyVerseNotificationSettingsCard extends StatelessWidget {
               context: context,
               horaActual: ajustes.horaNotifDevocional,
               onGuardar: (hora) async {
+                await DailyVerseNotificationService.instance.requestPermissions();
+                if (!context.mounted) return;
                 await context.read<AjustesProvider>().cambiarHoraDevocional(hora);
                 if (context.mounted) {
                   final formattedTime = _formatearHoraLocalizada(context, hora);
@@ -176,6 +179,10 @@ class DailyVerseNotificationSettingsCard extends StatelessWidget {
             inactiveTrackColor: Colors.grey.shade200,
             value: isDoubleActive,
             onChanged: (bool valor) async {
+              if (valor) {
+                await DailyVerseNotificationService.instance.requestPermissions();
+                if (!context.mounted) return;
+              }
               await context.read<AjustesProvider>().toggleDobleNotificacion(valor);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -214,6 +221,9 @@ class DailyVerseNotificationSettingsCard extends StatelessWidget {
                           context: context,
                           horaActual: ajustes.segundaHoraNotifDevocional,
                           onGuardar: (hora) async {
+                            await DailyVerseNotificationService.instance
+                                .requestPermissions();
+                            if (!context.mounted) return;
                             await context
                                 .read<AjustesProvider>()
                                 .cambiarSegundaHoraDevocional(hora);

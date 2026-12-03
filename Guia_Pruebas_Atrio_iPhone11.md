@@ -24,6 +24,7 @@ xcross flutter run --target test_driver/main_driver.dart --usb
 
 - 🔹 **Opción B — Modo Debug Estándar (Solo uso manual)** 
 Úsalo cuando quieras probar y hacer Hot Reload sin habilitar Flutter Driver: 
+
 xcross flutter run --usb 
 
 ### 🚀 **Opción C — Modo Release Independiente (Para usar sin cable ni PC)** 

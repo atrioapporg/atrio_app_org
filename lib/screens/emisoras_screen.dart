@@ -1420,7 +1420,8 @@ class _EmisorasHeader extends StatelessWidget {
           if (mostrandoBuscador) ...<Widget>[
             SizedBox(height: usableHeight * 0.012),
             Container(
-              height: usableHeight * 0.055,
+              constraints: const BoxConstraints(minHeight: 48),
+              alignment: AlignmentDirectional.center,
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1E293B) : Colors.white,
                 borderRadius: BorderRadius.circular(screenWidth * 0.03),
@@ -1431,6 +1432,7 @@ class _EmisorasHeader extends StatelessWidget {
               child: TextField(
                 controller: searchController,
                 autofocus: true,
+                textAlignVertical: TextAlignVertical.center,
                 onChanged: onQueryChanged,
                 style: TextStyle(
                   color: isDark ? Colors.white : _EmisorasScreenState.azulFondo,
@@ -1444,6 +1446,11 @@ class _EmisorasHeader extends StatelessWidget {
                         : Colors.grey.shade500,
                     fontSize: screenWidth * 0.035,
                   ),
+                  isDense: true,
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
                   prefixIcon: Icon(
                     Icons.search,
                     color: isDark
@@ -1452,8 +1459,9 @@ class _EmisorasHeader extends StatelessWidget {
                     size: screenWidth * 0.05,
                   ),
                   border: InputBorder.none,
-                  contentPadding: EdgeInsetsDirectional.symmetric(
-                    vertical: usableHeight * 0.014,
+                  contentPadding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
                   ),
                 ),
               ),

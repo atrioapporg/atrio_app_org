@@ -332,8 +332,14 @@ class _ModerationWordsScreenState extends State<ModerationWordsScreen> {
             padding: const EdgeInsetsDirectional.all(12),
             child: TextField(
               controller: _searchController,
+              textAlignVertical: TextAlignVertical.center,
               decoration: InputDecoration(
                 hintText: l10n?.buscarPalabra ?? 'Buscar palabra...',
+                isDense: true,
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 44,
+                  minHeight: 44,
+                ),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _filterQuery.isNotEmpty
                     ? IconButton(
@@ -350,7 +356,10 @@ class _ModerationWordsScreenState extends State<ModerationWordsScreen> {
                   borderRadius: BorderRadius.circular(12),
                   borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                contentPadding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
               ),
               onChanged: (val) => setState(() => _filterQuery = val.trim()),
             ),

@@ -360,6 +360,8 @@ class _RecomendarIglesiaMapaScreenState
                         // 3. BARRA DE BÚSQUEDA GOOGLE PLACES
                         // =====================================================
                         Container(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          alignment: AlignmentDirectional.center,
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
@@ -380,6 +382,7 @@ class _RecomendarIglesiaMapaScreenState
                           child: TextField(
                             controller: _searchController,
                             focusNode: _searchFocusNode,
+                            textAlignVertical: TextAlignVertical.center,
                             style: const TextStyle(
                               color: textoOscuro,
                               fontSize: 13.5,
@@ -387,11 +390,16 @@ class _RecomendarIglesiaMapaScreenState
                             ),
                             decoration: InputDecoration(
                               isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(
+                              contentPadding:
+                                  const EdgeInsetsDirectional.symmetric(
                                 horizontal: 12,
                                 vertical: 12,
                               ),
                               border: InputBorder.none,
+                              prefixIconConstraints: const BoxConstraints(
+                                minWidth: 44,
+                                minHeight: 44,
+                              ),
                               prefixIcon: const Icon(
                                 Icons.search_rounded,
                                 color: Color(0xFF64748B),

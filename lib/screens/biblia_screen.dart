@@ -54,9 +54,7 @@ class _BibliaScreenState extends State {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _bibliaProvider.sincronizarIdioma(
-        ajustesProvider.idiomaCodigo,
-      );
+      _bibliaProvider.sincronizarIdioma(ajustesProvider.idiomaCodigo);
     });
   }
 
@@ -82,7 +80,9 @@ class _BibliaScreenState extends State {
   void _cargarVersiculo({String? idioma}) {
     if (mounted) {
       setState(() {
-        _versiculoFuture = _versiculoService.obtenerVersiculoDelDia(idioma: idioma);
+        _versiculoFuture = _versiculoService.obtenerVersiculoDelDia(
+          idioma: idioma,
+        );
       });
     }
   }
@@ -438,7 +438,8 @@ class _BibliaScreenState extends State {
 
                       // Fila 2: Buscador moderno y limpio
                       Container(
-                        height: usableHeight * 0.054,
+                        constraints: const BoxConstraints(minHeight: 48),
+                        alignment: AlignmentDirectional.center,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(
@@ -455,6 +456,7 @@ class _BibliaScreenState extends State {
                         child: TextField(
                           controller: _searchController,
                           textInputAction: TextInputAction.search,
+                          textAlignVertical: TextAlignVertical.center,
                           onSubmitted: (value) {
                             FocusScope.of(context).unfocus();
                             bibliaProvider.ejecutarBusqueda(
@@ -478,6 +480,11 @@ class _BibliaScreenState extends State {
                             hintStyle: TextStyle(
                               color: Colors.grey.shade500,
                               fontSize: screenWidth * 0.034,
+                            ),
+                            isDense: true,
+                            prefixIconConstraints: const BoxConstraints(
+                              minWidth: 44,
+                              minHeight: 44,
                             ),
                             prefixIcon: IconButton(
                               icon: Icon(
@@ -551,9 +558,11 @@ class _BibliaScreenState extends State {
                               ],
                             ),
                             border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(
-                              vertical: usableHeight * 0.012,
-                            ),
+                            contentPadding:
+                                const EdgeInsetsDirectional.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
                           ),
                         ),
                       ),

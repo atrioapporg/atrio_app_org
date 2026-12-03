@@ -561,13 +561,15 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
 
                     // Buscador reactivo adaptado con letra legible
                     Container(
-                      height: usableHeight * 0.056,
+                      constraints: const BoxConstraints(minHeight: 48),
+                      alignment: AlignmentDirectional.center,
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(screenWidth * 0.03),
                       ),
                       child: TextField(
                         controller: _searchController,
+                        textAlignVertical: TextAlignVertical.center,
                         style: TextStyle(
                           color: azulFondo,
                           fontSize: screenWidth * 0.040,
@@ -577,6 +579,11 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
                           hintStyle: TextStyle(
                             color: Colors.grey.shade500,
                             fontSize: screenWidth * 0.038,
+                          ),
+                          isDense: true,
+                          prefixIconConstraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 44,
                           ),
                           prefixIcon: Icon(
                             Icons.search,
@@ -597,8 +604,10 @@ class _NotificacionesScreenState extends State<NotificacionesScreen> {
                                 )
                               : null,
                           border: InputBorder.none,
-                          contentPadding: EdgeInsetsDirectional.symmetric(
-                            vertical: usableHeight * 0.013,
+                          contentPadding:
+                              const EdgeInsetsDirectional.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
                           ),
                         ),
                       ),

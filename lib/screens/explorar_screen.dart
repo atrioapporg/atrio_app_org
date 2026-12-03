@@ -781,6 +781,7 @@ class _ExplorarSearchBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
+          constraints: const BoxConstraints(minHeight: 48),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(screenWidth * 0.04),
@@ -813,6 +814,7 @@ class _ExplorarSearchBar extends StatelessWidget {
                   controller: searchController,
                   focusNode: searchFocusNode,
                   textInputAction: TextInputAction.search,
+                  textAlignVertical: TextAlignVertical.center,
                   onChanged: (val) {
                     provider.onTextoBusquedaCambiado(val);
                   },
@@ -839,8 +841,8 @@ class _ExplorarSearchBar extends StatelessWidget {
                     ),
                     border: InputBorder.none,
                     isDense: true,
-                    contentPadding: EdgeInsetsDirectional.symmetric(
-                      vertical: usableHeight * 0.014,
+                    contentPadding: const EdgeInsetsDirectional.symmetric(
+                      vertical: 12,
                     ),
                   ),
                 ),

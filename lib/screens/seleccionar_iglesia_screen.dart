@@ -1103,7 +1103,8 @@ class _SeleccionarIglesiaScreenState extends State<SeleccionarIglesiaScreen> {
               'Buscar templo o denominación en radio...');
 
     return Container(
-      height: usableHeight * 0.052,
+      constraints: const BoxConstraints(minHeight: 48),
+      alignment: AlignmentDirectional.center,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(screenWidth * 0.035),
@@ -1119,6 +1120,7 @@ class _SeleccionarIglesiaScreenState extends State<SeleccionarIglesiaScreen> {
         controller: _searchController,
         focusNode: _searchFocusNode,
         textInputAction: TextInputAction.search,
+        textAlignVertical: TextAlignVertical.center,
         onChanged: (val) {
           provider.onTextoBusquedaCambiado(val);
         },
@@ -1136,6 +1138,11 @@ class _SeleccionarIglesiaScreenState extends State<SeleccionarIglesiaScreen> {
           hintStyle: TextStyle(
             color: Colors.grey.shade400,
             fontSize: screenWidth * 0.032,
+          ),
+          isDense: true,
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 44,
+            minHeight: 44,
           ),
           prefixIcon: provider.isLoading
               ? Padding(
@@ -1181,7 +1188,10 @@ class _SeleccionarIglesiaScreenState extends State<SeleccionarIglesiaScreen> {
             ],
           ),
           border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(vertical: usableHeight * 0.012),
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 12,
+            vertical: 12,
+          ),
         ),
       ),
     );

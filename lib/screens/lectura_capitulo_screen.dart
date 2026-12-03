@@ -12,6 +12,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+
 import '../widgets/atrio_youtube_webview_player.dart';
 
 class LecturaCapituloScreen extends StatefulWidget {
@@ -660,8 +661,9 @@ class _LecturaCapituloScreenState extends State<LecturaCapituloScreen>
         ),
       ),
       builder: (ctx) {
-        videoStateSubscription =
-            _youtubeController!.videoStateStream.listen((state) {
+        videoStateSubscription = _youtubeController!.videoStateStream.listen((
+          state,
+        ) {
           if (capituloTerminado) return;
           final int posicionActual = state.position.inSeconds;
 
@@ -742,8 +744,9 @@ class _LecturaCapituloScreenState extends State<LecturaCapituloScreen>
                 videoId: videoId,
                 autoPlay: true,
                 startSeconds: startSeconds.toDouble(),
-                endSeconds:
-                    endSeconds > startSeconds ? endSeconds.toDouble() : null,
+                endSeconds: endSeconds > startSeconds
+                    ? endSeconds.toDouble()
+                    : null,
                 aspectRatio: 16 / 6,
               ),
               SizedBox(height: usableHeight * 0.025),

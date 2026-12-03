@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/ajustes_provider.dart';
@@ -431,7 +435,7 @@ class ConfiguracionScreen extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'Verificación de comunicados (Cooldown)',
+                                    l10n.verificacionComunicadosCooldown,
                                     style: TextStyle(
                                       color: azulFondo,
                                       fontWeight: FontWeight.bold,
@@ -440,7 +444,7 @@ class ConfiguracionScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(
+                                  padding: const EdgeInsetsDirectional.symmetric(
                                     horizontal: 8,
                                     vertical: 3,
                                   ),
@@ -449,7 +453,10 @@ class ConfiguracionScreen extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    '${provider.tiempoCooldownNotificacionesMinutos} min',
+                                    l10n.cooldownMinutos(
+                                      provider
+                                          .tiempoCooldownNotificacionesMinutos,
+                                    ),
                                     style: const TextStyle(
                                       color: Color(0xFF9E6500),
                                       fontWeight: FontWeight.bold,
@@ -461,7 +468,7 @@ class ConfiguracionScreen extends StatelessWidget {
                             ),
                             SizedBox(height: usableHeight * 0.006),
                             Text(
-                              'Tiempo mínimo de espera entre revisiones automáticas al cambiar de pantalla. Protege la batería y optimiza datos móviles.',
+                              l10n.verificacionComunicadosDesc,
                               style: TextStyle(
                                 color: Colors.grey.shade600,
                                 fontSize: screenWidth * 0.030,
@@ -484,8 +491,9 @@ class ConfiguracionScreen extends StatelessWidget {
                                 min: 2.0,
                                 max: 5.0,
                                 divisions: 3,
-                                label:
-                                    '${provider.tiempoCooldownNotificacionesMinutos} min',
+                                label: l10n.cooldownMinutos(
+                                  provider.tiempoCooldownNotificacionesMinutos,
+                                ),
                                 onChanged: (val) {
                                   provider.cambiarTiempoCooldownNotificaciones(
                                     val.round(),
@@ -498,7 +506,7 @@ class ConfiguracionScreen extends StatelessWidget {
                                   MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  '2 min (Rápido)',
+                                  l10n.cooldownRapido,
                                   style: TextStyle(
                                     color: Colors.grey.shade500,
                                     fontSize: screenWidth * 0.027,
@@ -506,7 +514,7 @@ class ConfiguracionScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  '3 min (Recomendado)',
+                                  l10n.cooldownRecomendado,
                                   style: TextStyle(
                                     color: amarilloOro,
                                     fontSize: screenWidth * 0.027,
@@ -514,7 +522,7 @@ class ConfiguracionScreen extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  '5 min (Ahorro)',
+                                  l10n.cooldownAhorro,
                                   style: TextStyle(
                                     color: Colors.grey.shade500,
                                     fontSize: screenWidth * 0.027,
@@ -753,7 +761,21 @@ class ConfiguracionScreen extends StatelessWidget {
                   ),
                   SizedBox(height: usableHeight * 0.025),
 
-                  // 8. Restablecer valores
+                  // 8. Comunidad y valoración
+                  _buildSectionHeader(
+                    icon: Icons.favorite_outline_rounded,
+                    title: l10n.comunidadYValoracion,
+                    screenWidth: screenWidth,
+                  ),
+                  _buildCardContainer(
+                    screenWidth: screenWidth,
+                    children: [
+                      _CommunityActionsCard(screenWidth: screenWidth),
+                    ],
+                  ),
+                  SizedBox(height: usableHeight * 0.025),
+
+                  // 9. Restablecer valores
                   Center(
                     child: TextButton.icon(
                       style: TextButton.styleFrom(
@@ -773,13 +795,7 @@ class ConfiguracionScreen extends StatelessWidget {
 
                   SizedBox(height: usableHeight * 0.02),
                   Center(
-                    child: Text(
-                      'ATRIO · v1.0.0 (Build 3)',
-                      style: TextStyle(
-                        color: Colors.grey.shade400,
-                        fontSize: screenWidth * 0.03,
-                      ),
-                    ),
+                    child: _AppVersionFooter(screenWidth: screenWidth),
                   ),
                   SizedBox(height: usableHeight * 0.03),
                 ],
@@ -1537,6 +1553,390 @@ class _AnalyticsConsentTile extends StatelessWidget {
       ),
       value: analytics.isEnabled,
       onChanged: analytics.setConsent,
+    );
+  }
+}
+
+/// Tarjeta de acciones comunitarias: Calificar la app y Compartir ATRIO.
+class _CommunityActionsCard extends StatelessWidget {
+  const _CommunityActionsCard({required this.screenWidth});
+
+  final double screenWidth;
+
+  static const String _fallbackPackageId = 'com.atrio.atrio_app';
+
+  Future<String> _resolvePackageId() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (info.packageName.isNotEmpty) {
+        return info.packageName;
+      }
+    } catch (_) {}
+    return _fallbackPackageId;
+  }
+
+  Future<void> _rateApp(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final packageId = await _resolvePackageId();
+    final playWebUri = Uri.parse(
+      'https://play.google.com/store/apps/details?id=$packageId',
+    );
+
+    bool launched = false;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      final marketUri = Uri.parse('market://details?id=$packageId');
+      try {
+        if (await canLaunchUrl(marketUri)) {
+          launched = await launchUrl(
+            marketUri,
+            mode: LaunchMode.externalApplication,
+          );
+        }
+      } catch (_) {}
+    }
+
+    if (!launched) {
+      try {
+        if (await canLaunchUrl(playWebUri)) {
+          launched = await launchUrl(
+            playWebUri,
+            mode: LaunchMode.externalApplication,
+          );
+        }
+      } catch (_) {}
+    }
+
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.noSePudoAbrirTienda),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _openShareSheet(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final packageId = await _resolvePackageId();
+    if (!context.mounted) return;
+
+    final shareUrl = 'https://play.google.com/store/apps/details?id=$packageId';
+    final subject = l10n.compartirAppAsunto;
+    final message = l10n.compartirAppMensaje(shareUrl);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(screenWidth * 0.06),
+        ),
+      ),
+      builder: (_) => _ShareAppBottomSheet(
+        shareUrl: shareUrl,
+        subject: subject,
+        message: message,
+        screenWidth: screenWidth,
+        parentContext: context,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
+          leading: Container(
+            padding: EdgeInsets.all(screenWidth * 0.022),
+            decoration: BoxDecoration(
+              color: ConfiguracionScreen.amarilloOro.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.star_rate_rounded,
+              color: const Color(0xFFC78408),
+              size: screenWidth * 0.055,
+            ),
+          ),
+          title: Text(
+            l10n.calificarApp,
+            style: TextStyle(
+              color: ConfiguracionScreen.azulFondo,
+              fontWeight: FontWeight.bold,
+              fontSize: screenWidth * 0.037,
+            ),
+          ),
+          subtitle: Text(
+            l10n.calificarAppDesc,
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: screenWidth * 0.03,
+            ),
+          ),
+          trailing: const Icon(
+            Icons.chevron_right_rounded,
+            color: Colors.grey,
+          ),
+          onTap: () => _rateApp(context),
+        ),
+        const Divider(height: 1),
+        ListTile(
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 16,
+            vertical: 4,
+          ),
+          leading: Container(
+            padding: EdgeInsets.all(screenWidth * 0.022),
+            decoration: BoxDecoration(
+              color: ConfiguracionScreen.azulFondo.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.share_rounded,
+              color: ConfiguracionScreen.azulFondo,
+              size: screenWidth * 0.052,
+            ),
+          ),
+          title: Text(
+            l10n.compartirApp,
+            style: TextStyle(
+              color: ConfiguracionScreen.azulFondo,
+              fontWeight: FontWeight.bold,
+              fontSize: screenWidth * 0.037,
+            ),
+          ),
+          subtitle: Text(
+            l10n.compartirAppDesc,
+            style: TextStyle(
+              color: Colors.grey.shade600,
+              fontSize: screenWidth * 0.03,
+            ),
+          ),
+          trailing: const Icon(
+            Icons.chevron_right_rounded,
+            color: Colors.grey,
+          ),
+          onTap: () => _openShareSheet(context),
+        ),
+      ],
+    );
+  }
+}
+
+class _ShareAppBottomSheet extends StatelessWidget {
+  const _ShareAppBottomSheet({
+    required this.shareUrl,
+    required this.subject,
+    required this.message,
+    required this.screenWidth,
+    required this.parentContext,
+  });
+
+  final String shareUrl;
+  final String subject;
+  final String message;
+  final double screenWidth;
+  final BuildContext parentContext;
+
+  Future<void> _launchExternal(
+    BuildContext sheetContext,
+    Uri uri,
+  ) async {
+    Navigator.pop(sheetContext);
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Icon(
+                  Icons.share_rounded,
+                  color: ConfiguracionScreen.azulFondo,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.compartirApp,
+                    style: TextStyle(
+                      color: ConfiguracionScreen.azulFondo,
+                      fontWeight: FontWeight.bold,
+                      fontSize: screenWidth * 0.044,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            ListTile(
+              minTileHeight: 48,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFFDCFCE7),
+                child: Icon(
+                  Icons.chat_rounded,
+                  color: Color(0xFF16A34A),
+                ),
+              ),
+              title: Text(
+                l10n.compartirAppPorWhatsApp,
+                style: const TextStyle(
+                  color: ConfiguracionScreen.azulFondo,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => _launchExternal(
+                context,
+                Uri.parse(
+                  'https://wa.me/?text=${Uri.encodeComponent(message)}',
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            ListTile(
+              minTileHeight: 48,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              leading: CircleAvatar(
+                backgroundColor: ConfiguracionScreen.azulFondo.withValues(
+                  alpha: 0.1,
+                ),
+                child: const Icon(
+                  Icons.email_outlined,
+                  color: ConfiguracionScreen.azulFondo,
+                ),
+              ),
+              title: Text(
+                l10n.compartirAppPorCorreo,
+                style: const TextStyle(
+                  color: ConfiguracionScreen.azulFondo,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => _launchExternal(
+                context,
+                Uri(
+                  scheme: 'mailto',
+                  query:
+                      'subject=${Uri.encodeComponent(subject)}&body=${Uri.encodeComponent(message)}',
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            ListTile(
+              minTileHeight: 48,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              leading: CircleAvatar(
+                backgroundColor: ConfiguracionScreen.amarilloOro.withValues(
+                  alpha: 0.16,
+                ),
+                child: const Icon(
+                  Icons.copy_rounded,
+                  color: Color(0xFFC78408),
+                ),
+              ),
+              title: Text(
+                l10n.copiarEnlaceDescarga,
+                style: const TextStyle(
+                  color: ConfiguracionScreen.azulFondo,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () async {
+                await Clipboard.setData(ClipboardData(text: shareUrl));
+                if (!context.mounted) return;
+                Navigator.pop(context);
+                if (!parentContext.mounted) return;
+                ScaffoldMessenger.of(parentContext).showSnackBar(
+                  SnackBar(
+                    content: Text(l10n.enlaceDescargaCopiado),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pie de página dinámico con la versión real compilada de la aplicación.
+class _AppVersionFooter extends StatefulWidget {
+  const _AppVersionFooter({required this.screenWidth});
+
+  final double screenWidth;
+
+  @override
+  State<_AppVersionFooter> createState() => _AppVersionFooterState();
+}
+
+class _AppVersionFooterState extends State<_AppVersionFooter> {
+  String _versionLabel = 'ATRIO';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (!mounted) return;
+      setState(() {
+        _versionLabel = 'ATRIO · v${info.version} (Build ${info.buildNumber})';
+      });
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      _versionLabel,
+      style: TextStyle(
+        color: Colors.grey.shade500,
+        fontSize: widget.screenWidth * 0.03,
+      ),
     );
   }
 }

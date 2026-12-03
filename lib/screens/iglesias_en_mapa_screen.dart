@@ -874,7 +874,8 @@ class _MapSearchBar extends StatelessWidget {
               'Buscar templo o denominación en radio...');
 
     return Container(
-      height: usableHeight * 0.052,
+      constraints: const BoxConstraints(minHeight: 48),
+      alignment: AlignmentDirectional.center,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(screenWidth * 0.035),
@@ -890,6 +891,7 @@ class _MapSearchBar extends StatelessWidget {
         controller: searchController,
         focusNode: searchFocusNode,
         textInputAction: TextInputAction.search,
+        textAlignVertical: TextAlignVertical.center,
         onChanged: (val) {
           provider.onTextoBusquedaCambiado(val);
         },
@@ -904,6 +906,11 @@ class _MapSearchBar extends StatelessWidget {
           hintStyle: TextStyle(
             color: Colors.grey.shade400,
             fontSize: screenWidth * 0.032,
+          ),
+          isDense: true,
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 44,
+            minHeight: 44,
           ),
           prefixIcon: provider.isLoading
               ? Padding(
@@ -932,8 +939,9 @@ class _MapSearchBar extends StatelessWidget {
                 )
               : null,
           border: InputBorder.none,
-          contentPadding: EdgeInsetsDirectional.symmetric(
-            vertical: usableHeight * 0.012,
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 12,
+            vertical: 12,
           ),
         ),
       ),

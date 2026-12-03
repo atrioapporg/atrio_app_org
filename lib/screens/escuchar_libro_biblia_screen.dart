@@ -1159,7 +1159,8 @@ class _EscucharLibroBibliaScreenState extends State<EscucharLibroBibliaScreen>
                     if (_mostrandoBuscador) ...[
                       SizedBox(height: usableHeight * 0.012),
                       Container(
-                        height: usableHeight * 0.05,
+                        constraints: const BoxConstraints(minHeight: 48),
+                        alignment: AlignmentDirectional.center,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(
@@ -1169,6 +1170,7 @@ class _EscucharLibroBibliaScreenState extends State<EscucharLibroBibliaScreen>
                         child: TextField(
                           controller: _searchController,
                           autofocus: true,
+                          textAlignVertical: TextAlignVertical.center,
                           onChanged: (val) {
                             setState(() {
                               _filtroBusqueda = val;
@@ -1182,14 +1184,21 @@ class _EscucharLibroBibliaScreenState extends State<EscucharLibroBibliaScreen>
                               color: Colors.grey.shade500,
                               fontSize: screenWidth * 0.035,
                             ),
+                            isDense: true,
+                            prefixIconConstraints: const BoxConstraints(
+                              minWidth: 44,
+                              minHeight: 44,
+                            ),
                             prefixIcon: Icon(
                               Icons.search,
                               color: Colors.grey.shade600,
                               size: screenWidth * 0.05,
                             ),
                             border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(
-                              vertical: usableHeight * 0.012,
+                            contentPadding:
+                                const EdgeInsetsDirectional.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
                             ),
                           ),
                         ),

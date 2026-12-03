@@ -660,13 +660,15 @@ class _EventosScreenState extends State<EventosScreen> {
 
                     // Buscador reactivo de eventos
                     Container(
-                      height: usableHeight * 0.052,
+                      constraints: const BoxConstraints(minHeight: 48),
+                      alignment: AlignmentDirectional.center,
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(screenWidth * 0.03),
                       ),
                       child: TextField(
                         controller: _searchController,
+                        textAlignVertical: TextAlignVertical.center,
                         decoration: InputDecoration(
                           hintText:
                               l10n?.buscarEventosPlaceholder ??
@@ -674,6 +676,11 @@ class _EventosScreenState extends State<EventosScreen> {
                           hintStyle: TextStyle(
                             color: Colors.grey.shade500,
                             fontSize: screenWidth * 0.035,
+                          ),
+                          isDense: true,
+                          prefixIconConstraints: const BoxConstraints(
+                            minWidth: 44,
+                            minHeight: 44,
                           ),
                           prefixIcon: Icon(
                             Icons.search,
@@ -693,8 +700,10 @@ class _EventosScreenState extends State<EventosScreen> {
                                 )
                               : null,
                           border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(
-                            vertical: usableHeight * 0.013,
+                          contentPadding:
+                              const EdgeInsetsDirectional.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
                           ),
                         ),
                       ),

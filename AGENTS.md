@@ -69,8 +69,34 @@
 
 ---
 
-_Para ver el detalle completo de reglas del proyecto, consulta [.agents/rules/reglas_atrio.md](file:///c:/APPS/ATRIO/.agents/rules/reglas_atrio.md)._
-     3. Evitar que un cambio de estado en el padre reconstruya innecesariamente widgets secundarios estáticos.
+## 3. Estado Actual de Publicación iOS y Memoria de Sesión (18 dic 2026)
+
+### 📱 Contexto Apple Developer / App Store Connect
+- **Rama Git activa:** `app-store-connect-v1` (cambios locales aún sin `commit`/`push`).
+- **Bundle ID:** `com.atrio.atrio-app` · **Team ID:** `6AKZH2M28P` · **App Store Connect App ID:** `6849291092`.
+- **Capabilities verificadas en Apple Developer (`RHNZ5D6848`):** *Sign In with Apple*, *Push Notifications*, *Associated Domains* e *In-App Purchase*.
+- **Versión local (`pubspec.yaml`):** `1.0.0+49`.
+- **TestFlight:** build `1.0.0 (49)` en estado **Lista para enviar** dentro del grupo **Pruebas Internas** (distribución automática activa). Testers invitados: `precisiontechsrl@gmail.com` y `lenin.nebadon@gmail.com` (rol *Administración*).
+
+### 🧭 Navegación Post-Login / Post-Registro (Corregida localmente)
+- **Usuarios nuevos o autenticados sin iglesia (`AppStage.chooseChurch`):** pasan primero por `TradicionCristianaScreen` (*"Queremos conocerte"*) y luego a `SeleccionarIglesiaScreen` (o a `InicioAtrioScreen` si eligen *"Prefiero indicarlo después"*).
+- **Archivos actualizados:** `lib/screens/inicio_sesion_screen.dart`, `lib/screens/crear_cuenta_screen.dart`, `lib/screens/splash_screen.dart` y `lib/main.dart` (`flutter analyze` OK y verificado en iPhone `Leningrado`).
+- **Usuarios ya registrados:** `platform_admin`, `church_admin` con suscripción activa, `member` vinculado y `waitingApproval` entran directo a `InicioAtrioScreen`; `church_admin` sin suscripción activa va a `IglesiaPendienteActivacionScreen`.
+- *Nota:* Esta corrección de navegación aún no está en TestFlight `1.0.0 (49)`; se incluirá en el próximo build `1.0.0 (50)`.
+
+### ⚠️ Bloqueo Actual: Login Social en Backend Odoo 19
+- Tanto **Sign in with Apple** como **Google Sign-In** funcionan en la capa nativa de iOS, pero ambos envían `POST /atrio/portal/api/auth/social_login`, que hoy devuelve `404 Not Found` en `https://atrioapp.odoo19rd.com` (el backend solo expone `/atrio/portal/api/auth/login` y `/atrio/portal/api/auth/google`).
+- Al recibir `404`, `AtrioApi.loginWithSocial` genera una sesión temporal local que falla con `401 invalid_token` en `POST /atrio/portal/api/devices` y `401 invalid_refresh_token` en `POST /atrio/portal/api/auth/refresh`, limpiando credenciales y dejando la app en **Modo invitado**.
+- **Guía entregada al equipo de backend Odoo 19:** `/Users/user/Downloads/ATRIO XFILES IMAC/GUIA_BACKEND_ODOO19_APPLE_SIGN_IN.md` (copia en `/Users/user/.gemini/antigravity/scratch/guia-publicacion-app-store/GUIA_BACKEND_ODOO19_APPLE_SIGN_IN.md`).
+- **Estado temporal del botón Google en iOS:** actualmente visible de nuevo en `lib/screens/inicio_sesion_screen.dart` solo para pruebas locales mientras backend habilita Apple Sign-In. **Decisión final de producto:** en iPhone solo **Apple ID + correo/contraseña** (ocultar Google antes del build `1.0.0 (50)` final); en Android **Google + correo/contraseña**.
+- **Cuentas de prueba verificadas contra `/atrio/portal/api/auth/login`:** `leningrado777@gmail.com` (`platform_admin`, 200 OK), `admin.atrio@demo.app` (`church_admin` iglesia `Atrio`, 200 OK), `leningrado777@demo.app` (`401` rechazado por Odoo). *(Nunca guardar contraseñas en archivos de memoria).*
+
+### ⏭️ Próximos Pasos al Retomar
+1. Confirmar que el equipo de backend Odoo 19 desplegó `POST /atrio/portal/api/auth/social_login` (`apple` / `google`) y validarlo en `Leningrado`.
+2. Verificar que **Continuar con Apple** genere sesión real en Odoo (sin `401` en `/devices` ni caída a *Modo invitado*) y respete el flujo *"Queremos conocerte"* para usuarios nuevos.
+3. Volver a ocultar *"Continuar con Google"* en iOS (`defaultTargetPlatform != TargetPlatform.iOS`), subir `pubspec.yaml` a `1.0.0+50`, compilar Archive y subir a App Store Connect / TestFlight.
+4. Probar build `1.0.0 (50)` en Release, completar ficha de App Store Connect (capturas, ASO, Privacidad, Precio, credenciales de Apple Review), enviar a revisión y hacer `git commit` + `git push`.
 
 ---
-*Para ver el detalle completo de reglas del proyecto, consulta [.agents/rules/reglas_atrio.md](file:///c:/APPS/ATRIO/.agents/rules/reglas_atrio.md).*
+
+_Para ver el detalle completo de reglas del proyecto, consulta [.agents/rules/reglas_atrio.md](file:///c:/APPS/ATRIO/.agents/rules/reglas_atrio.md)._

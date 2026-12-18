@@ -197,9 +197,22 @@ Future<void> main() async {
                       usuario['iglesia_nombre'].toString(),
                     ));
 
-            rutaInicial = tieneIglesiaLocal
-                ? InicioAtrioScreen.routeName
-                : SeleccionarIglesiaScreen.routeName;
+            if (tieneIglesiaLocal) {
+              rutaInicial = InicioAtrioScreen.routeName;
+            } else {
+              final String feReligiosa =
+                  (usuario?['fe_religiosa'] ?? '').toString().trim();
+              final String feLower = feReligiosa.toLowerCase();
+              if (feReligiosa.isEmpty) {
+                rutaInicial = TradicionCristianaScreen.routeName;
+              } else if (feLower.contains('después') ||
+                  feLower.contains('despues') ||
+                  feLower.contains('later')) {
+                rutaInicial = InicioAtrioScreen.routeName;
+              } else {
+                rutaInicial = SeleccionarIglesiaScreen.routeName;
+              }
+            }
             break;
           case AppStage.waitingApproval:
             // Solicitud pendiente de aprobación: redirigir a HomeScreen donde se presenta el banner reactivo

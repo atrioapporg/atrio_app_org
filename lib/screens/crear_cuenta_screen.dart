@@ -5,7 +5,7 @@ import '../atrio_api.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/ajustes_provider.dart';
 import '../providers/user_provider.dart';
-import 'seleccionar_iglesia_screen.dart';
+import 'tradicion_cristiana_screen.dart';
 import 'inicio_sesion_screen.dart';
 import 'terminos_privacidad_screen.dart';
 
@@ -298,12 +298,11 @@ class _CrearCuentaScreenState extends State<CrearCuentaScreen> {
                   if (!mounted) return;
                   if (loginOk) {
                     // BLINDAJE INQUEBRANTABLE DE RUTA:
-                    // Todo usuario recién registrado por Correo y Clave TIENE la obligación
-                    // estricta e incondicional de pasar por SeleccionarIglesiaScreen.
-                    // Se bloquea cualquier ruta alternativa o bypass automático hacia el HomeScreen.
+                    // Todo usuario recién registrado por Correo y Clave pasa primero por
+                    // TradicionCristianaScreen ("Queremos conocerte") antes de elegir iglesia.
                     Navigator.pushNamedAndRemoveUntil(
                       context,
-                      SeleccionarIglesiaScreen.routeName,
+                      TradicionCristianaScreen.routeName,
                       (route) => false,
                     );
                   } else {

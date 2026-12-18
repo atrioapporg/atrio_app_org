@@ -25,7 +25,7 @@ import 'crear_cuenta_screen.dart';
 import 'iglesia_pendiente_activacion_screen.dart';
 import 'inicio_atrio_screen.dart';
 import 'recuperar_clave_screen.dart';
-import 'seleccionar_iglesia_screen.dart';
+import 'tradicion_cristiana_screen.dart';
 
 /// ==============================================================================
 /// PANTALLA DE ACCESO ATRIO (INICIO DE SESIÓN / REGISTRO)
@@ -1527,12 +1527,12 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
         );
 
         // BLINDAJE INQUEBRANTABLE (Consistencia con registro por correo):
-        // Todo usuario recién registrado vía Google Sign-In TIENE la obligación
-        // de pasar por SeleccionarIglesiaScreen para elegir su congregación.
+        // Todo usuario recién registrado pasa primero por TradicionCristianaScreen ("Queremos conocerte")
+        // antes de elegir su congregación en SeleccionarIglesiaScreen.
         if (created) {
           Navigator.pushNamedAndRemoveUntil(
             context,
-            SeleccionarIglesiaScreen.routeName,
+            TradicionCristianaScreen.routeName,
             (route) => false,
           );
           return;
@@ -1808,10 +1808,10 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
         );
         break;
       case AppStage.chooseChurch:
-        // Usuario autenticado sin iglesia asignada: va directamente y sin excepciones a SeleccionarIglesiaScreen
+        // Usuario autenticado sin iglesia asignada: pasa primero por TradicionCristianaScreen ("Queremos conocerte")
         Navigator.pushNamedAndRemoveUntil(
           context,
-          SeleccionarIglesiaScreen.routeName,
+          TradicionCristianaScreen.routeName,
           (route) => false,
         );
         break;
@@ -1929,7 +1929,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
     } else {
       Navigator.pushNamedAndRemoveUntil(
         context,
-        SeleccionarIglesiaScreen.routeName,
+        TradicionCristianaScreen.routeName,
         (route) => false,
       );
     }

@@ -14,6 +14,7 @@ import 'package:atrio/screens/intro_encuentra_screen.dart';
 import 'package:atrio/screens/inicio_sesion_screen.dart';
 import 'package:atrio/screens/inicio_atrio_screen.dart';
 import 'package:atrio/screens/seleccionar_iglesia_screen.dart';
+import 'package:atrio/screens/tradicion_cristiana_screen.dart';
 import 'package:atrio/screens/iglesia_pendiente_activacion_screen.dart';
 
 /// Pantalla de bienvenida inmersiva (Splash Screen) en Flutter.
@@ -107,9 +108,22 @@ class _SplashScreenState extends State<SplashScreen> {
                         usuario['iglesia_nombre'].toString(),
                       ));
 
-              rutaInicial = tieneIglesiaLocal
-                  ? InicioAtrioScreen.routeName
-                  : SeleccionarIglesiaScreen.routeName;
+              if (tieneIglesiaLocal) {
+                rutaInicial = InicioAtrioScreen.routeName;
+              } else {
+                final String feReligiosa =
+                    (usuario?['fe_religiosa'] ?? '').toString().trim();
+                final String feLower = feReligiosa.toLowerCase();
+                if (feReligiosa.isEmpty) {
+                  rutaInicial = TradicionCristianaScreen.routeName;
+                } else if (feLower.contains('después') ||
+                    feLower.contains('despues') ||
+                    feLower.contains('later')) {
+                  rutaInicial = InicioAtrioScreen.routeName;
+                } else {
+                  rutaInicial = SeleccionarIglesiaScreen.routeName;
+                }
+              }
               break;
             case AppStage.waitingApproval:
               rutaInicial = InicioAtrioScreen.routeName;

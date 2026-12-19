@@ -36,6 +36,7 @@ android/local.properties
 ios/.symlinks/
 ios/Pods/
 ios/Flutter/Generated.xcconfig
+ios/Flutter/Secrets.xcconfig
 ios/Flutter/flutter_export_environment.sh
 ios/Flutter/ephemeral/
 *.moved-aside

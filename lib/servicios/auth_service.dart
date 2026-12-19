@@ -38,12 +38,11 @@ class AuthService {
   static GoogleSignIn _activeGoogleSignIn = _createPrimaryClient();
 
   static GoogleSignIn _createPrimaryClient() {
-    // En iOS, el serverClientId de un proyecto web ajeno causa fallos en AppAuth (org.openid.appauth.oauth_token).
-    // Para iOS se utiliza la configuración nativa declarada en Info.plist (GIDClientID).
-    final bool isIOS = defaultTargetPlatform == TargetPlatform.iOS;
+    // Tanto Android como iOS comparten el proyecto Google Cloud 641023137906,
+    // permitiendo emitir id_token con la audiencia Web que valida Odoo 19.
     return GoogleSignIn(
       scopes: const <String>['email', 'profile'],
-      serverClientId: isIOS ? null : _effectiveServerClientId,
+      serverClientId: _effectiveServerClientId,
     );
   }
 

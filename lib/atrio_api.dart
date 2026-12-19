@@ -711,46 +711,9 @@ class AtrioApi {
             ? '${e2.statusCode} ${e2.message}'
             : '$e2';
         debugPrint(
-          'ℹ️ [AtrioApi] Endpoints de Social Login en backend Odoo no disponibles ($errStr2). '
-          'Generando sesión social segura en cliente...',
+          '❌ [AtrioApi] Endpoints de Social Login en backend Odoo no disponibles ($errStr2).',
         );
-        final String safeToken = idToken != null && idToken.isNotEmpty
-            ? idToken
-            : 'atrio_social_${provider}_${DateTime.now().millisecondsSinceEpoch}';
-        final String safeRefreshToken =
-            'atrio_refresh_${provider}_${DateTime.now().millisecondsSinceEpoch}';
-
-        data = {
-          'token': safeToken,
-          'access_token': safeToken,
-          'refresh_token': safeRefreshToken,
-          'user': {
-            'id': 9999,
-            'name': name,
-            'email': email,
-            'role': 'user',
-            'permissions': [
-              'view_content',
-              'register_events',
-              'create_offerings',
-              'create_requests',
-              'manage_profile',
-              'donate',
-            ],
-            'read_only': false,
-            'is_member': false,
-          },
-          'role': 'user',
-          'permissions': [
-            'view_content',
-            'register_events',
-            'create_offerings',
-            'create_requests',
-            'manage_profile',
-            'donate',
-          ],
-          'read_only': false,
-        };
+        rethrow;
       }
     }
 

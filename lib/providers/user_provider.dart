@@ -1050,6 +1050,48 @@ class UserProvider extends ChangeNotifier {
   // FLUJO DE AUTENTICACIÓN CON ODOO (ETAPA 2)
   // ===========================================================================
 
+  /// Resuelve dinámicamente el ID de la iglesia plataforma/demo desde GET /churches
+  /// para compatibilidad temporal cuando Odoo 19 aún exige `church_id` en POST /register.
+  Future<int?> _resolveFallbackPlatformChurchId() async {
+    try {
+      final res = await _api.churches(limit: 20);
+      final rawList = res['churches'] ?? res['items'] ?? res['data'];
+      if (rawList is List && rawList.isNotEmpty) {
+        int? firstValidId;
+        for (final item in rawList) {
+          if (item is! Map) continue;
+          final rawId = item['id'];
+          final int? id = rawId is int ? rawId : int.tryParse('$rawId');
+          if (id == null || id <= 0) continue;
+          firstValidId ??= id;
+
+          final code = (item['code'] ?? '').toString().trim().toUpperCase();
+          final name = (item['name'] ?? '').toString().trim().toLowerCase();
+          final publicName = (item['public_name'] ?? '')
+              .toString()
+              .trim()
+              .toLowerCase();
+
+          final bool isDemo =
+              code.contains('ATRIO-DEMO') ||
+              code.contains('DEMO') ||
+              name == 'atrio' ||
+              name.contains('atrio demo') ||
+              publicName == 'comunidad atrio';
+          if (isDemo) {
+            return id;
+          }
+        }
+        if (firstValidId != null) return firstValidId;
+      }
+    } catch (e) {
+      debugPrint(
+        '⚠️ [UserProvider] No se pudo resolver church_id desde GET /churches: $e',
+      );
+    }
+    return 21;
+  }
+
   /// Registra un nuevo usuario en Odoo (POST /register).
   /// No inyecta ninguna iglesia demo o genérica por defecto.
   /// Si el registro es exitoso, el usuario nuevo no tendrá iglesia asignada
@@ -1075,8 +1117,34 @@ class UserProvider extends ChangeNotifier {
         if (churchId != null && churchId > 0) 'church_id': churchId,
       };
 
-      final res = await _api.registerMember(payload);
-      return res;
+      try {
+        final res = await _api.registerMember(payload);
+        return res;
+      } on AtrioApiException catch (e) {
+        // Parche temporal de compatibilidad: si Odoo 19 aún exige church_id en POST /register,
+        // resolver dinámicamente una iglesia válida desde GET /churches y reintentar una vez.
+        final bool requiresChurchId =
+            e.status == 400 &&
+            e.code == 'missing_fields' &&
+            e.message.toLowerCase().contains('church_id') &&
+            !payload.containsKey('church_id');
+
+        if (requiresChurchId) {
+          final fallbackChurchId = await _resolveFallbackPlatformChurchId();
+          if (fallbackChurchId != null && fallbackChurchId > 0) {
+            debugPrint(
+              '⚠️ [UserProvider] Backend aún exige church_id en /register. Reintentando con church_id=$fallbackChurchId desde GET /churches...',
+            );
+            final retryPayload = <String, dynamic>{
+              ...payload,
+              'church_id': fallbackChurchId,
+            };
+            final retryRes = await _api.registerMember(retryPayload);
+            return retryRes;
+          }
+        }
+        rethrow;
+      }
     } on AtrioApiException catch (e) {
       _errorMessage = _traducirErrorOdoo(e);
       rethrow;
@@ -1323,9 +1391,27 @@ class UserProvider extends ChangeNotifier {
         deviceName: deviceName,
       );
 
+      Map<String, dynamic> effectiveData = Map<String, dynamic>.from(data);
+      if (_api.isAuthenticated) {
+        try {
+          final meData = await _api.me();
+          if (meData.isNotEmpty) {
+            effectiveData = <String, dynamic>{
+              ...data,
+              ...meData,
+              if (data.containsKey('created')) 'created': data['created'],
+            };
+          }
+        } catch (meError) {
+          debugPrint(
+            '⚠️ [UserProvider] No se pudo hidratar /me tras loginWithGoogle: $meError',
+          );
+        }
+      }
+
       ChurchQrManager.clearCache();
-      _rawMeData = data;
-      _currentUser = UserModel.fromOdooJson(data);
+      _rawMeData = effectiveData;
+      _currentUser = UserModel.fromOdooJson(effectiveData);
       _api.defaultChurchId = _currentUser?.iglesiaId;
       _api.isReadOnly = _currentUser?.isReadOnly ?? false;
       await _persistCurrentUserLocally();
@@ -1386,7 +1472,7 @@ class UserProvider extends ChangeNotifier {
 
       _isLoading = false;
       notifyListeners();
-      return data;
+      return effectiveData;
     } on AtrioApiException catch (e) {
       _errorMessage = _traducirErrorOdoo(e);
       _isLoading = false;

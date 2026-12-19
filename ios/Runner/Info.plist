@@ -59,7 +59,7 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.613074584216-0f60fd4ublhmrmg0jb4eicfvndrhua71</string>
+				<string>com.googleusercontent.apps.641023137906-e55tpfogtu7728fnlunjlkrprgr2doo1</string>
 				<string>atrio</string>
 			</array>
 		</dict>
@@ -67,7 +67,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>GIDClientID</key>
-	<string>613074584216-0f60fd4ublhmrmg0jb4eicfvndrhua71.apps.googleusercontent.com</string>
+	<string>641023137906-e55tpfogtu7728fnlunjlkrprgr2doo1.apps.googleusercontent.com</string>
 	<key>GMSApiKey</key>
 	<string>$(MAPS_API_KEY)</string>
 	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>

@@ -67,6 +67,9 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
   bool _isLoadingCredentials = false;
   bool _isLoginSuccess = false;
 
+  // Oculto temporalmente mientras el backend Odoo 19 habilita Sign in with Apple.
+  final bool _mostrarLoginApple = false;
+
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final FocusNode _passwordFocusNode = FocusNode();
@@ -285,29 +288,31 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                       SizedBox(height: isCompact ? 12 : 16),
 
                       // Botón 2: Continuar con Apple
-                      _buildPillButton(
-                        title: 'Continuar con Apple',
-                        backgroundColor: Colors.black,
-                        textColor: Colors.white,
-                        icon: const FaIcon(
-                          FontAwesomeIcons.apple,
-                          color: Colors.white,
-                          size: 28,
+                      if (_mostrarLoginApple) ...[
+                        _buildPillButton(
+                          title: 'Continuar con Apple',
+                          backgroundColor: Colors.black,
+                          textColor: Colors.white,
+                          icon: const FaIcon(
+                            FontAwesomeIcons.apple,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                          isLoading: _isLoadingApple,
+                          onTap: _isProcessing
+                              ? null
+                              : () {
+                                  if (defaultTargetPlatform ==
+                                      TargetPlatform.android) {
+                                    _mostrarAvisoAndroidApple(context);
+                                    return;
+                                  }
+                                  _iniciarSesionApple();
+                                },
+                          isCompact: isCompact,
                         ),
-                        isLoading: _isLoadingApple,
-                        onTap: _isProcessing
-                            ? null
-                            : () {
-                                if (defaultTargetPlatform ==
-                                    TargetPlatform.android) {
-                                  _mostrarAvisoAndroidApple(context);
-                                  return;
-                                }
-                                _iniciarSesionApple();
-                              },
-                        isCompact: isCompact,
-                      ),
-                      SizedBox(height: isCompact ? 12 : 16),
+                        SizedBox(height: isCompact ? 12 : 16),
+                      ],
 
                       // Botón 3: Iniciar sesión (Credenciales)
                       _buildPillButton(
@@ -1389,10 +1394,9 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
       final userProvider = context.read<UserProvider>();
 
       // Si no se generó idToken (ej. modo de contingencia por ApiException 10 en Play App Signing),
-      // o si estamos en iOS (donde GIDClientID tiene audiencia de proyecto distinta al Web Client ID de Odoo),
       // autenticar vía loginWithSocial con la cuenta verificada de Google.
       final bool isIOSPlatform = defaultTargetPlatform == TargetPlatform.iOS;
-      if (idToken == null || idToken.isEmpty || isIOSPlatform) {
+      if (idToken == null || idToken.isEmpty) {
         final usuarioExistente = await AtrioDatabaseHelper.instance
             .getUsuario();
         final String iglesiaExistente =
@@ -1487,6 +1491,16 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
           return;
         }
 
+        final iglesiaProvider = context.read<IglesiaProvider>();
+        final user = userProvider.currentUser;
+        if (user != null) {
+          await iglesiaProvider.syncWithUser(
+            user,
+            isAuthenticated: userProvider.hasSelectedOrLinkedChurch,
+          );
+        }
+        if (!mounted) return;
+
         final bool created = res['created'] == true;
         final String nombreUsuario =
             userProvider.currentUser?.nombre.isNotEmpty == true
@@ -1527,9 +1541,9 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
         );
 
         // BLINDAJE INQUEBRANTABLE (Consistencia con registro por correo):
-        // Todo usuario recién registrado pasa primero por TradicionCristianaScreen ("Queremos conocerte")
-        // antes de elegir su congregación en SeleccionarIglesiaScreen.
-        if (created) {
+        // Todo usuario recién registrado sin iglesia vinculada pasa primero por
+        // TradicionCristianaScreen ("Queremos conocerte") antes de elegir su congregación.
+        if (created && !userProvider.hasSelectedOrLinkedChurch) {
           Navigator.pushNamedAndRemoveUntil(
             context,
             TradicionCristianaScreen.routeName,
@@ -1538,7 +1552,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
           return;
         }
 
-        await _redirigirUsuarioPostLogin();
+        await _redirigirUsuarioPostLogin(esUsuarioExistente: !created);
       } on AtrioApiException catch (apiEx) {
         if (apiEx.code == 'invalid_google_token') {
           debugPrint(
@@ -1784,7 +1798,10 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
     }
   }
 
-  void _navegarSegunStage(AppStage stage) {
+  void _navegarSegunStage(
+    AppStage stage, {
+    bool esUsuarioExistente = false,
+  }) {
     if (!mounted) return;
     final userProvider = Provider.of<UserProvider>(context, listen: false);
 
@@ -1808,10 +1825,13 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
         );
         break;
       case AppStage.chooseChurch:
-        // Usuario autenticado sin iglesia asignada: pasa primero por TradicionCristianaScreen ("Queremos conocerte")
+        // Si el usuario ya está registrado en el backend, entra directo a Inicio
+        // sin volver a preguntar su tradición o iglesia de preferencia.
         Navigator.pushNamedAndRemoveUntil(
           context,
-          TradicionCristianaScreen.routeName,
+          esUsuarioExistente
+              ? InicioAtrioScreen.routeName
+              : TradicionCristianaScreen.routeName,
           (route) => false,
         );
         break;
@@ -1846,7 +1866,10 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
   // ============================================================================
   // REDIRECCIÓN INTELIGENTE POST LOGIN
   // ============================================================================
-  Future<void> _redirigirUsuarioPostLogin({bool esAutoLogin = false}) async {
+  Future<void> _redirigirUsuarioPostLogin({
+    bool esAutoLogin = false,
+    bool esUsuarioExistente = false,
+  }) async {
     if (!mounted) return;
     final userProvider = Provider.of<UserProvider>(context, listen: false);
 
@@ -1892,7 +1915,10 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
         );
         return;
       }
-      _navegarSegunStage(userProvider.currentStage);
+      _navegarSegunStage(
+        userProvider.currentStage,
+        esUsuarioExistente: esUsuarioExistente,
+      );
       return;
     }
 

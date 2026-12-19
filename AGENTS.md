@@ -18,7 +18,17 @@
 - En equipos donde no exista el servidor MCP `mem0` local (p. ej. MacBook), la fuente de verdad del proyecto es exclusivamente **`AGENTS.md` + `docs/ATRIO_MANUAL_IA.md` + `.agents/rules/`**.
 - Usa siempre rutas relativas del repositorio (`lib/...`, `docs/...`), nunca rutas absolutas de Windows ni `.antigravity/` (excluido en `.gitignore`).
 
+## Automatización Web
+- Para automatización web, inspección o gestión en consola (Odoo 19, Google Cloud Console, App Store Connect, Flutter Web), priorizar el servidor MCP `playwright` sobre herramientas ad-hoc.
+
 ## Estado Actual de Publicación iOS (`app-store-connect-v1`)
-- **Identificadores App Store Connect:** Bundle ID `com.atrio.atrio-app` · Team ID `6AKZH2M28P` · App ID `6849291092` · Versión `1.0.0+49` (TestFlight interno listo).
-- **Flujo corregido (`cc74eab`):** usuarios `AppStage.chooseChurch` pasan por `TradicionCristianaScreen` → `SeleccionarIglesiaScreen` (o `InicioAtrioScreen` si eligen indicarlo después).
-- **Bloqueo backend pendiente:** `POST /atrio/portal/api/auth/social_login` devuelve `404` en Odoo 19; ocultar botón Google en iOS (`defaultTargetPlatform != TargetPlatform.iOS`) antes del build `1.0.0+50`.
+- **Identificadores App Store Connect:** Bundle ID `com.atrio.atrio-app` · Team ID `6AKZH2M28P` · App ID `6849291092` · Build TestFlight actual `1.0.0+49` (`Pruebas Internas`: 4 testers activos/invitados).
+- **Avances aplicados (`2026-12-19`):**
+  - Client ID OAuth iOS unificado en proyecto `641023137906` (`641023137906-e55tpfogtu7728fnlunjlkrprgr2doo1.apps.googleusercontent.com`) en `ios/Runner/Info.plist` y `lib/servicios/auth_service.dart`.
+  - Corregido flujo Google Sign-In (`POST /auth/google` + hidratación `GET /me` + `IglesiaProvider.syncWithUser` + bypass a `InicioAtrioScreen` si `created == false`; eliminada sesión falsa `id: 9999` en `loginWithSocial`).
+  - Parche temporal auto-retirable en `UserProvider.register`: resuelve `church_id` dinámicamente desde `GET /churches` (`id: 21`) si Odoo devuelve `400 missing_fields`.
+  - Botón Sign in with Apple oculto temporalmente (`_mostrarLoginApple = false`).
+- **Pendientes críticos antes de `1.0.0+50` y App Store Review (ver detalle en `docs/CHECKLIST_APP_STORE_IOS.md`):**
+  1. Backend Odoo 19: aceptar audiencia iOS `641023137906-e55tpfogtu7728fnlunjlkrprgr2doo1.apps.googleusercontent.com` en `POST /auth/google` y hacer `church_id` opcional en `POST /register`.
+  2. Cumplimiento Apple Guideline 4.8: antes de enviar a revisión, habilitar Sign in with Apple en Odoo 19 (`_mostrarLoginApple = true`) o deshabilitar Google en iOS.
+  3. Completar pruebas internas en TestFlight (incluyendo panel **Administración Pastoral** `church_admin`) y dejar `dart analyze` + `flutter test` 100% en verde.

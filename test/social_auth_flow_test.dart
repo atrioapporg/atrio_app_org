@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,8 +70,24 @@ void main() {
   group('Flujo OAuth & Social Login (Google Sign-In) y Persistencia', () {
     test('AtrioApi.loginWithSocial persiste tokens en TokenStorageService', () async {
       final mockStorage = MockTokenStorageService();
+      final mockClient = MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'access_token': 'real_social_access_token',
+            'refresh_token': 'real_social_refresh_token',
+            'user': {
+              'id': 42,
+              'name': 'Lenin Google Test',
+              'email': 'leningrado.google@gmail.com',
+              'role': 'user',
+            },
+          }),
+          200,
+        );
+      });
       final api = AtrioApi(
         baseUrl: 'https://test.atrioapp.org',
+        client: mockClient,
         storageService: mockStorage,
       );
 
@@ -83,17 +103,61 @@ void main() {
 
       // Verificamos que los tokens se hayan guardado en memoria y en el almacenamiento seguro
       expect(api.isAuthenticated, isTrue);
-      expect(api.token, isNotNull);
-      expect(await mockStorage.getAccessToken(), isNotNull);
-      expect(await mockStorage.getRefreshToken(), isNotNull);
+      expect(api.token, 'real_social_access_token');
+      expect(await mockStorage.getAccessToken(), 'real_social_access_token');
+      expect(await mockStorage.getRefreshToken(), 'real_social_refresh_token');
       expect(result['user'], isNotNull);
       expect(result['user']['email'], 'leningrado.google@gmail.com');
     });
 
-    test('UserProvider.loginWithSocial actualiza el estado global reactivo', () async {
+    test('AtrioApi.loginWithSocial lanza AtrioApiException ante 404 sin crear sesión falsa', () async {
       final mockStorage = MockTokenStorageService();
+      final mockClient = MockClient((request) async {
+        return http.Response(
+          jsonEncode({'error': 'Not found', 'code': 'not_found'}),
+          404,
+        );
+      });
       final api = AtrioApi(
         baseUrl: 'https://test.atrioapp.org',
+        client: mockClient,
+        storageService: mockStorage,
+      );
+
+      await expectLater(
+        () => api.loginWithSocial(
+          provider: 'google',
+          email: 'usuario.existente@example.com',
+          name: 'Usuario Existente',
+        ),
+        throwsA(isA<AtrioApiException>()),
+      );
+
+      expect(api.isAuthenticated, isFalse);
+      expect(api.token, isNull);
+      expect(await mockStorage.getAccessToken(), isNull);
+    });
+
+    test('UserProvider.loginWithSocial actualiza el estado global reactivo', () async {
+      final mockStorage = MockTokenStorageService();
+      final mockClient = MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'access_token': 'social_access_999',
+            'refresh_token': 'social_refresh_999',
+            'user': {
+              'id': 88,
+              'name': 'Juan Social Google',
+              'email': 'juan.social@gmail.com',
+              'role': 'user',
+            },
+          }),
+          200,
+        );
+      });
+      final api = AtrioApi(
+        baseUrl: 'https://test.atrioapp.org',
+        client: mockClient,
         storageService: mockStorage,
       );
       final userProvider = UserProvider(api: api, storageService: mockStorage);
@@ -121,6 +185,63 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('isLoggedIn'), isTrue);
       expect(prefs.getString('userEmail'), 'juan.social@gmail.com');
+    });
+
+    test('UserProvider.loginWithGoogle hidrata /me cuando POST /auth/google devuelve payload parcial', () async {
+      final mockStorage = MockTokenStorageService();
+      final mockClient = MockClient((request) async {
+        if (request.url.path.endsWith('/auth/google')) {
+          return http.Response(
+            jsonEncode({
+              'token': 'google_jwt_access',
+              'refresh_token': 'google_jwt_refresh',
+              'created': false,
+              'user': {
+                'id': 105,
+                'name': 'Usuario Existente',
+                'email': 'usuario.existente@example.com',
+                'role': 'user',
+              },
+            }),
+            200,
+          );
+        }
+        if (request.url.path.endsWith('/me')) {
+          return http.Response(
+            jsonEncode({
+              'id': 105,
+              'name': 'Usuario Existente',
+              'email': 'usuario.existente@example.com',
+              'role': 'member',
+              'membership_status': 'approved',
+              'church': {
+                'id': 12,
+                'name': 'Iglesia Vida Nueva',
+                'has_active_subscription': true,
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      });
+
+      final api = AtrioApi(
+        baseUrl: 'https://test.atrioapp.org',
+        client: mockClient,
+        storageService: mockStorage,
+      );
+      final userProvider = UserProvider(api: api, storageService: mockStorage);
+
+      final res = await userProvider.loginWithGoogle(idToken: 'valid_google_id_token');
+
+      expect(res, isNotNull);
+      expect(res!['created'], isFalse);
+      expect(userProvider.isAuthenticated, isTrue);
+      expect(userProvider.hasSelectedOrLinkedChurch, isTrue);
+      expect(userProvider.currentStage, AppStage.memberHome);
+      expect(userProvider.currentUser?.iglesiaActual, 'Iglesia Vida Nueva');
+      expect(userProvider.currentUser?.iglesiaId, 12);
     });
 
     test('UserProvider.updateUserProfile inicializa UserModel si era null (resiliencia)', () {

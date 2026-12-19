@@ -15,6 +15,8 @@ import 'package:atrio/l10n/app_localizations.dart';
 
 class _MockRegistrationAtrioApi extends AtrioApi {
   Map<String, dynamic>? lastRegisterPayload;
+  final List<Map<String, dynamic>> registerPayloads = [];
+  bool failFirstWithoutChurchId = false;
   Map<String, dynamic> registerResponse = {'success': true};
   Map<String, dynamic> loginResponse = {};
 
@@ -39,8 +41,41 @@ class _MockRegistrationAtrioApi extends AtrioApi {
   }
 
   @override
+  Future<Map<String, dynamic>> churches({
+    int limit = 50,
+    int offset = 0,
+    String? search,
+  }) async {
+    return {
+      'churches': [
+        {
+          'id': 20,
+          'code': 'PARROQ',
+          'name': 'Parroquia Divino Niño Jesús',
+          'public_name': 'Parroquia Divino Niño Jesús',
+        },
+        {
+          'id': 21,
+          'code': 'ATRIO-DEMO',
+          'name': 'Atrio',
+          'public_name': 'Comunidad Atrio',
+        },
+      ],
+    };
+  }
+
+  @override
   Future<Map<String, dynamic>> registerMember(Map<String, dynamic> data) async {
-    lastRegisterPayload = Map<String, dynamic>.from(data);
+    final copy = Map<String, dynamic>.from(data);
+    lastRegisterPayload = copy;
+    registerPayloads.add(copy);
+    if (failFirstWithoutChurchId && !copy.containsKey('church_id')) {
+      throw AtrioApiException(
+        400,
+        'missing_fields',
+        "Los campos 'name', 'email', 'password' y 'church_id' son obligatorios.",
+      );
+    }
     return registerResponse;
   }
 
@@ -244,6 +279,24 @@ void main() {
       expect(user.hasSelectedOrLinkedChurch, isFalse);
       expect(user.selectedChurch, isNull);
       expect(userProvider.currentStage, equals(AppStage.chooseChurch));
+    });
+
+    test('6. Compatibilidad temporal: UserProvider.register resuelve church_id dinámicamente desde GET /churches ante 400 missing_fields', () async {
+      final mockApi = _MockRegistrationAtrioApi(baseUrl: 'https://test.atrioapp.org')
+        ..failFirstWithoutChurchId = true;
+      final userProvider = UserProvider(api: mockApi);
+
+      final res = await userProvider.register(
+        nombre: 'Usuario Registro',
+        email: 'nuevo.registro@example.com',
+        password: 'Password123!',
+        telefono: '8095550199',
+      );
+
+      expect(res['success'], isTrue);
+      expect(mockApi.registerPayloads, hasLength(2));
+      expect(mockApi.registerPayloads[0].containsKey('church_id'), isFalse);
+      expect(mockApi.registerPayloads[1]['church_id'], equals(21));
     });
   });
 }

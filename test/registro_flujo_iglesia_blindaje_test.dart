@@ -9,6 +9,7 @@ import 'package:atrio/providers/iglesia_provider.dart';
 import 'package:atrio/providers/ajustes_provider.dart';
 import 'package:atrio/screens/crear_cuenta_screen.dart';
 import 'package:atrio/screens/seleccionar_iglesia_screen.dart';
+import 'package:atrio/screens/tradicion_cristiana_screen.dart';
 import 'package:atrio/screens/inicio_atrio_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:atrio/l10n/app_localizations.dart';
@@ -129,6 +130,8 @@ Widget createTestApp({
       locale: const Locale('es'),
       home: child,
       routes: {
+        TradicionCristianaScreen.routeName: (_) =>
+            const Scaffold(body: Text('Pantalla TradicionCristianaScreen')),
         SeleccionarIglesiaScreen.routeName: (_) =>
             const Scaffold(body: Text('Pantalla SeleccionarIglesiaScreen')),
         InicioAtrioScreen.routeName: (_) =>
@@ -213,7 +216,7 @@ void main() {
       expect(stage, equals(AppStage.chooseChurch));
     });
 
-    testWidgets('4. Blindaje de Enrutamiento: CrearCuentaScreen navega estrictamente a SeleccionarIglesiaScreen', (tester) async {
+    testWidgets('4. Blindaje de Enrutamiento: CrearCuentaScreen navega estrictamente a TradicionCristianaScreen', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -259,8 +262,8 @@ void main() {
       await tester.tap(loginNowBtn);
       await tester.pumpAndSettle();
 
-      // BLINDAJE: Debe estar en SeleccionarIglesiaScreen y NO en HomeScreen Destino
-      expect(find.text('Pantalla SeleccionarIglesiaScreen'), findsOneWidget);
+      // BLINDAJE: Debe estar en TradicionCristianaScreen y NO en HomeScreen Destino
+      expect(find.text('Pantalla TradicionCristianaScreen'), findsOneWidget);
       expect(find.text('Pantalla HomeScreen Destino'), findsNothing);
     });
 

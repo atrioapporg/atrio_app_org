@@ -228,197 +228,210 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
             left: 0,
             right: 0,
             bottom: bottomInset > 0 ? bottomInset : 8,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: screenWidth > 600 ? 32 : 24,
-                  ),
-                  child: Column(
-                    children: [
-                      const Spacer(flex: 1),
-                      // Título principal
-                      Text(
-                        l10n?.bienvenida ?? 'Bienvenido a Atrio',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: isCompact ? 24 : 28,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      // Subtítulo
-                      Text(
-                        l10n?.subtituloBienvenida ??
-                            'Un espacio para vivir y compartir tu fe',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: isCompact ? 15 : 16,
-                          fontWeight: FontWeight.w400,
-                          height: 1.25,
-                        ),
-                      ),
-                      const Spacer(flex: 1),
-
-                      // Botón 1: Continuar con Google
-                      _buildPillButton(
-                        title: 'Continuar con Google',
-                        backgroundColor: Colors.white,
-                        textColor: const Color(0xFF072B4F),
-                        icon: Image.asset(
-                          'assets/images/google_logo.png',
-                          width: 32,
-                          height: 32,
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(
-                                Icons.g_mobiledata,
-                                size: 28,
-                                color: Color(0xFF072B4F),
-                              ),
-                        ),
-                        isLoading: _isLoadingGoogle,
-                        onTap: _isProcessing ? null : _iniciarSesionGoogle,
-                        isCompact: isCompact,
-                      ),
-                      SizedBox(height: isCompact ? 12 : 16),
-
-                      // Botón 2: Continuar con Apple
-                      if (_mostrarLoginApple) ...[
-                        _buildPillButton(
-                          title: 'Continuar con Apple',
-                          backgroundColor: Colors.black,
-                          textColor: Colors.white,
-                          icon: const FaIcon(
-                            FontAwesomeIcons.apple,
-                            color: Colors.white,
-                            size: 28,
-                          ),
-                          isLoading: _isLoadingApple,
-                          onTap: _isProcessing
-                              ? null
-                              : () {
-                                  if (defaultTargetPlatform ==
-                                      TargetPlatform.android) {
-                                    _mostrarAvisoAndroidApple(context);
-                                    return;
-                                  }
-                                  _iniciarSesionApple();
-                                },
-                          isCompact: isCompact,
-                        ),
-                        SizedBox(height: isCompact ? 12 : 16),
-                      ],
-
-                      // Botón 3: Iniciar sesión (Credenciales)
-                      _buildPillButton(
-                        title: 'Iniciar sesión',
-                        backgroundColor: const Color(0xFF0A335C)
-                            .withValues(alpha: 0.35),
-                        textColor: Colors.white,
-                        borderSide: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.45),
-                          width: 1.2,
-                        ),
-                        icon: const Icon(
-                          Icons.person_rounded,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                        isLoading: _isLoadingCredentials,
-                        onTap: _isProcessing
-                            ? null
-                            : () => _mostrarModalInicioSesionCredenciales(
-                                context,
-                              ),
-                        isCompact: isCompact,
-                      ),
-                      const Spacer(flex: 1),
-
-                      // Nota de privacidad Odoo ERP
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          l10n?.avisoPrivacidadOdoo ?? 'Al continuar, vinculas tu cuenta de forma segura con el servidor eclesial de ATRIO en Odoo ERP.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.65),
-                            fontSize: isCompact ? 10 : 11.5,
-                            height: 1.3,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      SizedBox(height: isCompact ? 6 : 10),
-
-                      // Enlaces de Términos y Privacidad
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          GestureDetector(
-                            onTap: _mostrarTerminosDeUso,
-                            child: Text(
-                              l10n?.terminosDeUso ?? 'Términos de uso',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.9),
-                                fontSize: isCompact ? 11 : 12.5,
-                                decoration: TextDecoration.underline,
-                                decorationColor: Colors.white.withValues(
-                                  alpha: 0.8,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: screenWidth > 600 ? 32 : 24,
+                            ),
+                            child: Column(
+                              children: [
+                                const Spacer(flex: 1),
+                                // Título principal
+                                Text(
+                                  l10n?.bienvenida ?? 'Bienvenido a Atrio',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: isCompact ? 24 : 28,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: -0.5,
+                                  ),
                                 ),
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Text(
-                              '•',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.6),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: _mostrarPoliticaPrivacidad,
-                            child: Text(
-                              l10n?.privacidad ?? 'Privacidad',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.9),
-                                fontSize: isCompact ? 11 : 12.5,
-                                decoration: TextDecoration.underline,
-                                decorationColor: Colors.white.withValues(
-                                  alpha: 0.8,
+                                const SizedBox(height: 6),
+                                // Subtítulo
+                                Text(
+                                  l10n?.subtituloBienvenida ??
+                                      'Un espacio para vivir y compartir tu fe',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                    fontSize: isCompact ? 15 : 16,
+                                    fontWeight: FontWeight.w400,
+                                    height: 1.25,
+                                  ),
                                 ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: isCompact ? 4 : 6),
+                                const Spacer(flex: 1),
 
-                      // Enlace Eliminar mis datos
-                      GestureDetector(
-                        onTap: () => _mostrarSolicitudEliminacionDatos(context),
-                        child: Text(
-                          l10n?.eliminarMisDatos ?? 'Eliminar mis datos',
-                          style: TextStyle(
-                            color: const Color(0xFFEF4444),
-                            fontSize: isCompact ? 11 : 12,
-                            fontWeight: FontWeight.w500,
+                                // Botón 1: Continuar con Google
+                                _buildPillButton(
+                                  title: 'Continuar con Google',
+                                  backgroundColor: Colors.white,
+                                  textColor: const Color(0xFF072B4F),
+                                  icon: Image.asset(
+                                    'assets/images/google_logo.png',
+                                    width: 38.4,
+                                    height: 38.4,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (context, error, stackTrace) =>
+                                        const Icon(
+                                          Icons.g_mobiledata,
+                                          size: 33.6,
+                                          color: Color(0xFF072B4F),
+                                        ),
+                                  ),
+                                  isLoading: _isLoadingGoogle,
+                                  onTap: _isProcessing ? null : _iniciarSesionGoogle,
+                                  isCompact: isCompact,
+                                ),
+                                SizedBox(height: isCompact ? 24 : 32),
+
+                                // Botón 2: Continuar con Apple
+                                if (_mostrarLoginApple) ...[
+                                  _buildPillButton(
+                                    title: 'Continuar con Apple',
+                                    backgroundColor: Colors.black,
+                                    textColor: Colors.white,
+                                    icon: const FaIcon(
+                                      FontAwesomeIcons.apple,
+                                      color: Colors.white,
+                                      size: 33.6,
+                                    ),
+                                    isLoading: _isLoadingApple,
+                                    onTap: _isProcessing
+                                        ? null
+                                        : () {
+                                            if (defaultTargetPlatform ==
+                                                TargetPlatform.android) {
+                                              _mostrarAvisoAndroidApple(context);
+                                              return;
+                                            }
+                                            _iniciarSesionApple();
+                                          },
+                                    isCompact: isCompact,
+                                  ),
+                                  SizedBox(height: isCompact ? 24 : 32),
+                                ],
+
+                                // Botón 3: Iniciar sesión (Credenciales)
+                                _buildPillButton(
+                                  title: 'Iniciar sesión',
+                                  backgroundColor: const Color(0xFF0A335C)
+                                      .withValues(alpha: 0.35),
+                                  textColor: Colors.white,
+                                  borderSide: BorderSide(
+                                    color: Colors.white.withValues(alpha: 0.45),
+                                    width: 1.2,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.person_rounded,
+                                    color: Colors.white,
+                                    size: 33.6,
+                                  ),
+                                  isLoading: _isLoadingCredentials,
+                                  onTap: _isProcessing
+                                      ? null
+                                      : () => _mostrarModalInicioSesionCredenciales(
+                                          context,
+                                        ),
+                                  isCompact: isCompact,
+                                ),
+                                const Spacer(flex: 1),
+
+                                // Nota de privacidad Odoo ERP
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  child: Text(
+                                    l10n?.avisoPrivacidadOdoo ?? 'Al continuar, vinculas tu cuenta de forma segura con el servidor eclesial de ATRIO en Odoo ERP.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.65),
+                                      fontSize: isCompact ? 10 : 11.5,
+                                      height: 1.3,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                SizedBox(height: isCompact ? 6 : 10),
+
+                                // Enlaces de Términos y Privacidad
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    GestureDetector(
+                                      onTap: _mostrarTerminosDeUso,
+                                      child: Text(
+                                        l10n?.terminosDeUso ?? 'Términos de uso',
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(alpha: 0.9),
+                                          fontSize: isCompact ? 11 : 12.5,
+                                          decoration: TextDecoration.underline,
+                                          decorationColor: Colors.white.withValues(
+                                            alpha: 0.8,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      child: Text(
+                                        '•',
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(alpha: 0.6),
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                    GestureDetector(
+                                      onTap: _mostrarPoliticaPrivacidad,
+                                      child: Text(
+                                        l10n?.privacidad ?? 'Privacidad',
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(alpha: 0.9),
+                                          fontSize: isCompact ? 11 : 12.5,
+                                          decoration: TextDecoration.underline,
+                                          decorationColor: Colors.white.withValues(
+                                            alpha: 0.8,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: isCompact ? 4 : 6),
+
+                                // Enlace Eliminar mis datos
+                                GestureDetector(
+                                  onTap: () => _mostrarSolicitudEliminacionDatos(context),
+                                  child: Text(
+                                    l10n?.eliminarMisDatos ?? 'Eliminar mis datos',
+                                    style: TextStyle(
+                                      color: const Color(0xFFEF4444),
+                                      fontSize: isCompact ? 11 : 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(flex: 1),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                      const Spacer(flex: 1),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ],
@@ -497,7 +510,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
     BorderSide? borderSide,
     bool isCompact = false,
   }) {
-    final double height = isCompact ? 46 : 50;
+    final double height = isCompact ? 69 : 75;
     return SizedBox(
       width: double.infinity,
       height: height,
@@ -518,8 +531,8 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
         ),
         child: isLoading
             ? SizedBox(
-                width: 25,
-                height: 25,
+                width: 30,
+                height: 30,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(textColor),
@@ -530,12 +543,17 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                 children: [
                   icon,
                   const SizedBox(width: 12),
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: isCompact ? 18 : 20,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.2,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: isCompact ? 21.6 : 24,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -685,7 +703,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
 
                     // Campo: Contraseña
                     TextFormField(
@@ -753,7 +771,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 8),
 
                     // Olvidé mi contraseña
                     Align(
@@ -768,17 +786,24 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                   RecuperarClaveScreen.routeName,
                                 );
                               },
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          minimumSize: const Size(0, 48),
+                        ),
                         child: const Text(
                           '¿Olvidaste tu contraseña?',
                           style: TextStyle(
                             color: azulLink,
-                            fontSize: 12.5,
+                            fontSize: 17.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 18),
 
                     // Banner visual de alerta ante credenciales incorrectas o errores de red (Caso 1)
                     if (errorMessageModal != null &&
@@ -820,7 +845,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
 
                     // Botón Iniciar Sesión en modal
                     SizedBox(
-                      height: 48,
+                      height: 68,
                       child: ElevatedButton(
                         onPressed: _isProcessing
                             ? null
@@ -836,8 +861,12 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                             alpha: 0.6,
                           ),
                           disabledForegroundColor: Colors.white70,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                         ),
                         child: _isLoginSuccess
@@ -847,13 +876,19 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                   Icon(
                                     Icons.check_circle_rounded,
                                     color: Colors.white,
-                                    size: 20,
+                                    size: 28,
                                   ),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    '¡Listo!',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
+                                  SizedBox(width: 10),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        '¡Listo!',
+                                        style: TextStyle(
+                                          fontSize: 21,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -863,43 +898,55 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   SizedBox(
-                                    width: 18,
-                                    height: 18,
+                                    width: 24,
+                                    height: 24,
                                     child: CircularProgressIndicator(
                                       color: Colors.white,
-                                      strokeWidth: 2,
+                                      strokeWidth: 2.5,
                                     ),
                                   ),
-                                  SizedBox(width: 10),
-                                  Text(
-                                    'Iniciando sesión...',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
+                                  SizedBox(width: 12),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        'Iniciando sesión...',
+                                        style: TextStyle(
+                                          fontSize: 21,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
                               )
-                            : const Text(
-                                'Iniciar Sesión',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
+                            : const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'Iniciar Sesión',
+                                  style: TextStyle(
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 24),
 
                     // Enlace a Registro
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      runSpacing: 4,
                       children: [
                         const Text(
-                          '¿No tienes una cuenta? ',
-                          style: TextStyle(color: textoGris, fontSize: 13),
+                          '¿No tienes una cuenta?',
+                          style: TextStyle(color: textoGris, fontSize: 18.2),
                         ),
-                        GestureDetector(
-                          onTap: _isProcessing
+                        TextButton(
+                          onPressed: _isProcessing
                               ? null
                               : () {
                                   Navigator.pop(modalCtx);
@@ -908,21 +955,30 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                     CrearCuentaScreen.routeName,
                                   );
                                 },
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            minimumSize: const Size(0, 48),
+                          ),
                           child: const Text(
                             'Regístrate',
                             style: TextStyle(
                               color: amarilloOro,
-                              fontSize: 13,
+                              fontSize: 18.2,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 20),
 
                     // Explorar como invitado
-                    Center(
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
                       child: TextButton.icon(
                         onPressed: _isProcessing
                             ? null
@@ -930,12 +986,27 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                 Navigator.pop(modalCtx);
                                 _continuarComoInvitado(context);
                               },
-                        icon: const Icon(Icons.explore_outlined, size: 16),
-                        label: Text(
-                          l10n?.explorarInvitado ?? 'Explorar como invitado',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: const BorderSide(color: grisBorde),
+                          ),
+                        ),
+                        icon: const Icon(Icons.explore_outlined, size: 22.4),
+                        label: Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              l10n?.explorarInvitado ?? 'Explorar como invitado',
+                              style: const TextStyle(
+                                fontSize: 18.2,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
                       ),

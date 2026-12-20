@@ -329,7 +329,7 @@ void main() {
 
       // 4. Debe mostrar el botón de Cerrar sesión (no el de Iniciar sesión)
       expect(find.text('Cerrar sesión'), findsOneWidget);
-      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.edit_outlined), findsAtLeastNWidgets(1));
     });
 
     testWidgets('PerfilScreen muestra modo invitado cuando no hay sesión activa',

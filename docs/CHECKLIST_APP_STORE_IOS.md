@@ -4,12 +4,25 @@
 
 ---
 
-## 1. Punto Exacto Donde Quedamos (`2026-12-19`)
+## 1. Punto Exacto Donde Quedamos (`2026-12-20`)
 
-- **Rama activa:** `app-store-connect-v1` (base `d8514bc`, sincronizados en `app-store-connect-v1`).
-- **Dispositivo de prueba:** iPhone 11 (`Leningrado`) con build `--release` instalado sin cable USB (`--dart-define-from-file=.env`).
+- **Rama activa:** `app-store-connect-v1` (base `0292cbb`, preparando `1.0.0+50`).
+- **Dispositivo de prueba:** iPhone 11 (`Leningrado`) con build `--release` instalado (`--dart-define-from-file=.env`; pendiente reinstalar mañana la última iteración del modal de credenciales mejorado).
 
-### Cambios aplicados en esta sesión
+### Cambios aplicados en la última sesión (`2026-12-20`)
+1. **UI de Login y Modal de Credenciales (`lib/screens/inicio_sesion_screen.dart`):**
+   - Botones principales del login aumentados (+100% separación, +50% altura, +20% fuente e iconos/imagen) con protección anti-overflow (`LayoutBuilder` + `SingleChildScrollView` + `FittedBox`).
+   - Modal de inicio de sesión con credenciales mejorado (+40% tipografía en botones, mayores áreas táctiles y espaciados).
+2. **Registro y versión (`lib/screens/crear_cuenta_screen.dart`, `pubspec.yaml`):**
+   - Detección más robusta de respuesta exitosa en registro (`success != false` con `user`/`id`/`membership_status`).
+   - Bump de versión a `1.0.0+50` en `pubspec.yaml`.
+3. **Pruebas automatizadas de autenticación y ciclo de vida:**
+   - Actualizados `test/registro_flujo_iglesia_blindaje_test.dart` (test #4 → `TradicionCristianaScreen`) y `test/social_auth_flow_test.dart` (matcher `Icons.edit_outlined`).
+   - Batería de autenticación y ciclo de vida (8 suites): **44/44 en verde**.
+4. **Instalación en dispositivo:**
+   - Compilado e instalado build `--release` en iPhone 11 `Leningrado` (con los nuevos botones del login; falta reinstalar la última iteración del modal de credenciales mañana).
+
+### Cambios aplicados previamente (`2026-12-19`)
 1. **Ocultación temporal de Sign in with Apple:** `_mostrarLoginApple = false` en `lib/screens/inicio_sesion_screen.dart` mientras Odoo 19 habilita el endpoint de Apple.
 2. **Unificación de OAuth iOS en proyecto Google Cloud `641023137906`:**
    - Creado Client ID OAuth iOS: `641023137906-e55tpfogtu7728fnlunjlkrprgr2doo1.apps.googleusercontent.com` (Bundle ID `com.atrio.atrio-app`).
@@ -25,11 +38,12 @@
 
 ### Estado de App Store Connect / TestFlight (`App ID 6849291092`)
 - **Compilación actual en TestFlight:** `1.0.0 (49)` (`Lista para enviar`).
-- **Grupo `Pruebas Internas` (4 testers):**
+- **Grupo `Pruebas Internas` (4 testers activos/invitados + 1 invitación pendiente):**
   1. Titular de la cuenta (`Administración`)
   2. Tester interno principal con `1.0.0 (49)` instalada en iPhone 11
   3. Zayanira Henriquez (`Administración` — invitada en TestFlight `19 dic. 2026`)
   4. Cindy Carolina Jelmert Marte (`Administración` — invitada en TestFlight `19 dic. 2026`)
+  5. **Pendiente mañana:** Enviar invitación en App Store Connect (`Usuarios y Acceso`) y TestFlight (`Pruebas Internas`) a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) — quedó detenida en la pantalla de login/2FA de Apple.
 
 ---
 
@@ -74,7 +88,7 @@
 - [ ] **Notificaciones:** Permisos FCM iOS y Oración Matutina (`DailyPrayerModalSheet`).
 
 ### D. Calidad Técnica, Pruebas Automatizadas y Cierre de Release
-- [ ] Actualizar los 2 tests preexistentes desactualizados:
+- [x] Actualizar los 2 tests preexistentes desactualizados:
   - `test/registro_flujo_iglesia_blindaje_test.dart` (test #4: actualizar expectativa de `SeleccionarIglesiaScreen` a `TradicionCristianaScreen`).
   - `test/social_auth_flow_test.dart` (test `PerfilScreen refleja la sesión activa de Google...`: ajustar matcher de `Icons.edit_outlined` que ahora aparece 2 veces).
 - [ ] Ejecutar `flutter gen-l10n` (si hubo cambios en `.arb`), `dart analyze` (**0 errores/warnings**) y `flutter test` (**100% verde**).

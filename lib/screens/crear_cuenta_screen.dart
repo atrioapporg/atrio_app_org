@@ -259,7 +259,12 @@ class _CrearCuentaScreenState extends State<CrearCuentaScreen> {
 
       if (!mounted) return;
 
-      final success = res['success'] == true;
+      final success =
+          res['success'] != false &&
+          (res['success'] == true ||
+              res['user'] != null ||
+              res['id'] != null ||
+              res.containsKey('membership_status'));
       if (success) {
         showDialog(
           context: context,

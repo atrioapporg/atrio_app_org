@@ -85,12 +85,12 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>ATRIO necesita acceso a la cámara para escanear los códigos QR de las iglesias y vincularte a tu comunidad.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ATRIO necesita acceso a tu galería de fotos para seleccionar imágenes de perfil, eventos y prédicas.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>ATRIO necesita acceder a tu ubicación para encontrar iglesias cercanas a ti.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>ATRIO necesita acceder a tu ubicación para encontrar iglesias cercanas a ti.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ATRIO necesita acceso a tu galería de fotos para seleccionar imágenes de perfil, eventos y prédicas.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

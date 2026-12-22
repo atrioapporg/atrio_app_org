@@ -4,12 +4,22 @@
 
 ---
 
-## 1. Punto Exacto Donde Quedamos (`2026-12-20`)
+## 1. Punto Exacto Donde Quedamos (`2026-12-22`)
 
-- **Rama activa:** `app-store-connect-v1` (base `0292cbb`, preparando `1.0.0+50`).
-- **Dispositivo de prueba:** iPhone 11 (`Leningrado`) con build `--release` instalado (`--dart-define-from-file=.env`; pendiente reinstalar mañana la última iteración del modal de credenciales mejorado).
+- **Rama activa:** `app-store-connect-v1` (base `5dd41e3`, versión `1.0.0+51` compilada y subida a TestFlight; cambios locales pendientes de commit/push).
+- **Dispositivo de prueba:** iPhone 11 (`Leningrado`) con build `--release` instalado (`--dart-define-from-file=.env`; pendiente actualizar a `1.0.0 (51)` vía TestFlight).
 
-### Cambios aplicados en la última sesión (`2026-12-20`)
+### Cambios aplicados en la última sesión (`2026-12-22`)
+1. **Restauración de Bundle ID y manifiesto de privacidad (`ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/PrivacyInfo.xcprivacy`):**
+   - Restaurado `PRODUCT_BUNDLE_IDENTIFIER = "com.atrio.atrio-app"` en `Debug`, `Profile` y `Release` tras detectarse archives previos con `com.precisiontech.dominord` (`2:37` y `2:43 AM`) y `atrio-app-org` (`3:33 AM`).
+   - Preservados `DEVELOPMENT_TEAM = 6AKZH2M28P`, `PrivacyInfo.xcprivacy` y soporte exclusivo iPhone (`SUPPORTS_MACCATALYST = NO`, `TARGETED_DEVICE_FAMILY = 1`).
+2. **Compilación y publicación en TestFlight (`1.0.0+51`):**
+   - Compilado `build/ios/archive/Runner.xcarchive` (`264.9MB`) y `build/ios/ipa/atrio.ipa` (`53.3MB`) con `flutter build ipa --release --dart-define-from-file=.env`.
+   - Verificados metadatos (`com.atrio.atrio-app`, `1.0.0 (51)`, Team `6AKZH2M28P`, `ITSAppUsesNonExemptEncryption = false`) y subido a App Store Connect vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
+3. **Limpieza recomendada en Xcode Organizer:**
+   - Eliminar los 3 archives erróneos del `2026-12-22` (`2:37 AM`, `2:43 AM` y `3:33 AM`) para evitar subirlos por accidente.
+
+### Cambios aplicados previamente (`2026-12-20`)
 1. **UI de Login y Modal de Credenciales (`lib/screens/inicio_sesion_screen.dart`):**
    - Botones principales del login aumentados (+100% separación, +50% altura, +20% fuente e iconos/imagen) con protección anti-overflow (`LayoutBuilder` + `SingleChildScrollView` + `FittedBox`).
    - Modal de inicio de sesión con credenciales mejorado (+40% tipografía en botones, mayores áreas táctiles y espaciados).
@@ -19,8 +29,9 @@
 3. **Pruebas automatizadas de autenticación y ciclo de vida:**
    - Actualizados `test/registro_flujo_iglesia_blindaje_test.dart` (test #4 → `TradicionCristianaScreen`) y `test/social_auth_flow_test.dart` (matcher `Icons.edit_outlined`).
    - Batería de autenticación y ciclo de vida (8 suites): **44/44 en verde**.
-4. **Instalación en dispositivo:**
-   - Compilado e instalado build `--release` en iPhone 11 `Leningrado` (con los nuevos botones del login; falta reinstalar la última iteración del modal de credenciales mañana).
+4. **Publicación en TestFlight (`1.0.0+50`):**
+   - Compilado `Runner.xcarchive` / `atrio.ipa` (`1.0.0 (50)`) con `--dart-define-from-file=.env` y subido exitosamente a App Store Connect (`** EXPORT SUCCEEDED **`).
+   - Como `ITSAppUsesNonExemptEncryption` es `false` en `ios/Runner/Info.plist`, queda disponible para `Pruebas Internas` tras el procesamiento de Apple (~5–15 min).
 
 ### Cambios aplicados previamente (`2026-12-19`)
 1. **Ocultación temporal de Sign in with Apple:** `_mostrarLoginApple = false` en `lib/screens/inicio_sesion_screen.dart` mientras Odoo 19 habilita el endpoint de Apple.
@@ -37,10 +48,10 @@
    - Verificado en vivo en iPhone 11: registro nuevo + solicitud `membership_pending` respondieron `200 OK`.
 
 ### Estado de App Store Connect / TestFlight (`App ID 6849291092`)
-- **Compilación actual en TestFlight:** `1.0.0 (49)` (`Lista para enviar`).
+- **Compilación actual en TestFlight:** `1.0.0 (51)` (subida el `22 dic. 2026`, en procesamiento/disponible para `Pruebas Internas`; reemplaza a `1.0.0 (50)`).
 - **Grupo `Pruebas Internas` (4 testers activos/invitados + 1 invitación pendiente):**
   1. Titular de la cuenta (`Administración`)
-  2. Tester interno principal con `1.0.0 (49)` instalada en iPhone 11
+  2. Tester interno principal (con `1.0.0 (49)` previa; actualizable a `1.0.0 (51)` vía TestFlight)
   3. Zayanira Henriquez (`Administración` — invitada en TestFlight `19 dic. 2026`)
   4. Cindy Carolina Jelmert Marte (`Administración` — invitada en TestFlight `19 dic. 2026`)
   5. **Pendiente mañana:** Enviar invitación en App Store Connect (`Usuarios y Acceso`) y TestFlight (`Pruebas Internas`) a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) — quedó detenida en la pantalla de login/2FA de Apple.
@@ -57,13 +68,13 @@
    - Hacer `church_id` opcional en Odoo 19 (mientras tanto opera el reintento dinámico desde `GET /churches`).
 3. **Cumplimiento Apple Guideline 4.8 (Sign in with Apple):**
    - **Crítico antes de enviar a App Store Review:** Si la app ofrece inicio de sesión con Google en iOS, Apple exige ofrecer también **Sign in with Apple** equivalente.
-   - Antes de generar el build `1.0.0+50` para revisión, decidir una de dos:
+   - Antes de enviar a App Store Review, decidir una de dos:
      - Habilitar el endpoint de Apple en Odoo 19 y activar `_mostrarLoginApple = true`, **o**
      - Ocultar el botón de Google en iOS (`defaultTargetPlatform != TargetPlatform.iOS`) temporalmente hasta que Apple Sign-In esté listo en backend.
 
 ---
 
-## 3. Checklist Completo de Pruebas Internas (Antes de `1.0.0+50` y App Store Review)
+## 3. Checklist Completo de Pruebas Internas (Sobre `1.0.0 (51)` y Antes de App Store Review)
 
 ### A. Autenticación y Ciclo de Vida
 - [ ] **Google Sign-In (usuario existente):** Entra directo a `InicioAtrioScreen` sin pasar por `TradicionCristianaScreen` ni `SeleccionarIglesiaScreen`.
@@ -91,6 +102,7 @@
 - [x] Actualizar los 2 tests preexistentes desactualizados:
   - `test/registro_flujo_iglesia_blindaje_test.dart` (test #4: actualizar expectativa de `SeleccionarIglesiaScreen` a `TradicionCristianaScreen`).
   - `test/social_auth_flow_test.dart` (test `PerfilScreen refleja la sesión activa de Google...`: ajustar matcher de `Icons.edit_outlined` que ahora aparece 2 veces).
+- [ ] Verificar en App Store Connect que `1.0.0 (51)` terminó de procesarse y está disponible para `Pruebas Internas`, y eliminar en Xcode Organizer los 3 archives erróneos del `2026-12-22`.
 - [ ] Ejecutar `flutter gen-l10n` (si hubo cambios en `.arb`), `dart analyze` (**0 errores/warnings**) y `flutter test` (**100% verde**).
-- [ ] Hacer commit (Conventional Commits en español) y push en `app-store-connect-v1`.
-- [ ] Subir build `1.0.0+50` a TestFlight, confirmar validación con los 4 testers internos y enviar a **App Store Review** (con notas de revisión y cuenta demo configuradas en App Store Connect).
+- [ ] Hacer commit (Conventional Commits en español) y push en `app-store-connect-v1` (incluyendo `PrivacyInfo.xcprivacy`, `project.pbxproj`, `pubspec.yaml` `1.0.0+51`, `AGENTS.md` y `docs/CHECKLIST_APP_STORE_IOS.md`).
+- [ ] Confirmar validación de `1.0.0 (51)` con los 4 testers internos en TestFlight y enviar a **App Store Review** (con notas de revisión y cuenta demo configuradas en App Store Connect).

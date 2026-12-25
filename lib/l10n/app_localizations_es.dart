@@ -48,6 +48,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get continuarConApple => 'Continuar con Apple';
 
   @override
+  String get accederConAppleId => 'Acceder con Apple ID';
+
+  @override
   String get explorarInvitado => 'Explorar como invitado';
 
   @override
@@ -3767,6 +3770,21 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get errorGoogleDesactivado =>
       'El inicio de sesión con Google está temporalmente desactivado.';
+
+  @override
+  String get errorConexionAppleTitulo => 'Conexión con Apple';
+
+  @override
+  String get errorAppleRed =>
+      'No se pudo conectar con los servicios de Apple. Verifica tu conexión a internet e intenta nuevamente.';
+
+  @override
+  String get errorAppleGenerico =>
+      'No se pudo completar el inicio de sesión con Apple. Por favor, intenta de nuevo.';
+
+  @override
+  String get errorAppleNoToken =>
+      'Apple no devolvió un token de identidad válido. Intenta nuevamente.';
 
   @override
   String bienvenidoAtrioUsuario(String nombre) {

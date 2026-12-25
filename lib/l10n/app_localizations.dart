@@ -170,6 +170,12 @@ abstract class AppLocalizations {
   /// **'Continuar con Apple'**
   String get continuarConApple;
 
+  /// No description provided for @accederConAppleId.
+  ///
+  /// In es, this message translates to:
+  /// **'Acceder con Apple ID'**
+  String get accederConAppleId;
+
   /// No description provided for @explorarInvitado.
   ///
   /// In es, this message translates to:
@@ -6701,6 +6707,30 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'El inicio de sesión con Google está temporalmente desactivado.'**
   String get errorGoogleDesactivado;
+
+  /// No description provided for @errorConexionAppleTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Conexión con Apple'**
+  String get errorConexionAppleTitulo;
+
+  /// No description provided for @errorAppleRed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo conectar con los servicios de Apple. Verifica tu conexión a internet e intenta nuevamente.'**
+  String get errorAppleRed;
+
+  /// No description provided for @errorAppleGenerico.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo completar el inicio de sesión con Apple. Por favor, intenta de nuevo.'**
+  String get errorAppleGenerico;
+
+  /// No description provided for @errorAppleNoToken.
+  ///
+  /// In es, this message translates to:
+  /// **'Apple no devolvió un token de identidad válido. Intenta nuevamente.'**
+  String get errorAppleNoToken;
 
   /// Mensaje de bienvenida para usuario nuevo
   ///

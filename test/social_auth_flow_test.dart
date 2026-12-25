@@ -14,6 +14,7 @@ import 'package:atrio/modelos/user_model.dart';
 import 'package:atrio/providers/ajustes_provider.dart';
 import 'package:atrio/providers/iglesia_provider.dart';
 import 'package:atrio/providers/user_provider.dart';
+import 'package:atrio/screens/inicio_sesion_screen.dart';
 import 'package:atrio/screens/perfil_screen.dart';
 import 'package:atrio/servicios/auth_service.dart';
 import 'package:atrio/servicios/token_storage_service.dart';
@@ -22,6 +23,7 @@ import 'package:atrio/servicios/token_storage_service.dart';
 class MockTokenStorageService extends TokenStorageService {
   String? _accessToken;
   String? _refreshToken;
+  DateTime? _expiresAt;
 
   @override
   Future<void> saveTokens({
@@ -31,11 +33,18 @@ class MockTokenStorageService extends TokenStorageService {
   }) async {
     _accessToken = accessToken;
     _refreshToken = refreshToken;
+    _expiresAt = expiresAt;
   }
 
   @override
   Future<void> saveAccessToken(String accessToken, {DateTime? expiresAt}) async {
     _accessToken = accessToken;
+    if (expiresAt != null) _expiresAt = expiresAt;
+  }
+
+  @override
+  Future<void> saveTokenExpiry(DateTime expiresAt) async {
+    _expiresAt = expiresAt;
   }
 
   @override
@@ -45,15 +54,20 @@ class MockTokenStorageService extends TokenStorageService {
   Future<String?> getRefreshToken() async => _refreshToken;
 
   @override
+  Future<DateTime?> getTokenExpiry() async => _expiresAt;
+
+  @override
   Future<void> clearTokens() async {
     _accessToken = null;
     _refreshToken = null;
+    _expiresAt = null;
   }
 
   @override
   Future<void> clearAll() async {
     _accessToken = null;
     _refreshToken = null;
+    _expiresAt = null;
   }
 
   @override
@@ -462,6 +476,315 @@ void main() {
       expect(AuthService.isDeveloperConfigError(apiEx10), isTrue);
       expect(AuthService.isDeveloperConfigError(networkEx), isFalse);
       expect(AuthService.isDeveloperConfigError(canceledEx), isFalse);
+    });
+
+    testWidgets(
+      'InicioSesionScreen muestra "Acceder con Apple ID" debajo de Google con las mismas dimensiones',
+      (tester) async {
+        final mockStorage = MockTokenStorageService();
+        final api = AtrioApi(
+          baseUrl: 'https://test.atrioapp.org',
+          token: null,
+          storageService: mockStorage,
+        );
+        final userProvider = UserProvider(api: api, storageService: mockStorage);
+        userProvider.setCurrentUserForTesting(null);
+        final iglesiaProvider = IglesiaProvider();
+        final ajustesProvider = AjustesProvider();
+
+        Future<void> pumpLoginScreen(Size surfaceSize) async {
+          await tester.binding.setSurfaceSize(surfaceSize);
+          await tester.pumpWidget(
+            MultiProvider(
+              providers: [
+                ChangeNotifierProvider<UserProvider>.value(value: userProvider),
+                ChangeNotifierProvider<IglesiaProvider>.value(
+                  value: iglesiaProvider,
+                ),
+                ChangeNotifierProvider<AjustesProvider>.value(
+                  value: ajustesProvider,
+                ),
+              ],
+              child: const MaterialApp(
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                locale: Locale('es'),
+                home: InicioSesionScreen(),
+              ),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        // 1. Verificar en tamaño estándar (430x932)
+        await pumpLoginScreen(const Size(430, 932));
+
+        final googleFinder = find.text('Continuar con Google');
+        final appleFinder = find.text('Acceder con Apple ID');
+        final loginFinder = find.text('Iniciar sesión');
+
+        expect(googleFinder, findsOneWidget);
+        expect(appleFinder, findsOneWidget);
+        expect(loginFinder, findsOneWidget);
+
+        final googleButtonFinder = find.ancestor(
+          of: googleFinder,
+          matching: find.byType(ElevatedButton),
+        );
+        final appleButtonFinder = find.ancestor(
+          of: appleFinder,
+          matching: find.byType(ElevatedButton),
+        );
+        final loginButtonFinder = find.ancestor(
+          of: loginFinder,
+          matching: find.byType(ElevatedButton),
+        );
+
+        expect(googleButtonFinder, findsOneWidget);
+        expect(appleButtonFinder, findsOneWidget);
+        expect(loginButtonFinder, findsOneWidget);
+
+        final googleTopLeft = tester.getTopLeft(googleButtonFinder);
+        final appleTopLeft = tester.getTopLeft(appleButtonFinder);
+        final loginTopLeft = tester.getTopLeft(loginButtonFinder);
+
+        expect(appleTopLeft.dy, greaterThan(googleTopLeft.dy));
+        expect(loginTopLeft.dy, greaterThan(appleTopLeft.dy));
+
+        final googleSize = tester.getSize(googleButtonFinder);
+        final appleSize = tester.getSize(appleButtonFinder);
+        final loginSize = tester.getSize(loginButtonFinder);
+
+        expect(appleSize, equals(googleSize));
+        expect(appleSize, equals(loginSize));
+
+        // 2. Verificar en tamaño compacto (375x667) sin overflow y mismas dimensiones
+        await pumpLoginScreen(const Size(375, 667));
+
+        expect(find.text('Continuar con Google'), findsOneWidget);
+        expect(find.text('Acceder con Apple ID'), findsOneWidget);
+        expect(find.text('Iniciar sesión'), findsOneWidget);
+
+        final compactGoogleSize = tester.getSize(
+          find.ancestor(
+            of: find.text('Continuar con Google'),
+            matching: find.byType(ElevatedButton),
+          ),
+        );
+        final compactAppleSize = tester.getSize(
+          find.ancestor(
+            of: find.text('Acceder con Apple ID'),
+            matching: find.byType(ElevatedButton),
+          ),
+        );
+        final compactLoginSize = tester.getSize(
+          find.ancestor(
+            of: find.text('Iniciar sesión'),
+            matching: find.byType(ElevatedButton),
+          ),
+        );
+
+        expect(compactAppleSize, equals(compactGoogleSize));
+        expect(compactAppleSize, equals(compactLoginSize));
+      },
+    );
+  });
+
+  group('Flujo Sign in with Apple (POST /auth/apple, Nonce y Errores)', () {
+    test('AuthService.generateRawNonce y sha256ofString generan nonce y hash SHA-256 válidos', () {
+      final nonce1 = AuthService.generateRawNonce();
+      final nonce2 = AuthService.generateRawNonce();
+
+      expect(nonce1.length, 32);
+      expect(nonce2.length, 32);
+      expect(nonce1, isNot(equals(nonce2)));
+      expect(RegExp(r'^[A-Za-z0-9\-._]+$').hasMatch(nonce1), isTrue);
+
+      // Vector SHA-256 conocido para "abc"
+      expect(
+        AuthService.sha256ofString('abc'),
+        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+      );
+      expect(AuthService.sha256ofString(nonce1).length, 64);
+    });
+
+    test('AtrioApi.loginWithApple envía POST /auth/apple sin Authorization, omite nombres vacíos y trunca device_name', () async {
+      final mockStorage = MockTokenStorageService();
+      late http.Request capturedRequest;
+      late Map<String, dynamic> capturedBody;
+
+      final mockClient = MockClient((request) async {
+        capturedRequest = request;
+        capturedBody = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({
+            'token': 'apple_jwt_access',
+            'access_token': 'apple_jwt_access',
+            'refresh_token': 'apple_jwt_refresh',
+            'created': true,
+            'user': {
+              'id': 201,
+              'name': 'Apple User',
+              'email': 'xyz@privaterelay.appleid.com',
+              'role': 'user',
+            },
+          }),
+          201,
+        );
+      });
+
+      final api = AtrioApi(
+        baseUrl: 'https://test.atrioapp.org',
+        token: 'stale_bearer_token',
+        client: mockClient,
+        storageService: mockStorage,
+      );
+
+      final longDevice = 'iPhone_De_Prueba_Con_Un_Nombre_Sumamente_Largo_Que_Supera_Sesenta_Caracteres';
+      final result = await api.loginWithApple(
+        identityToken: 'apple_id_token_123',
+        rawNonce: 'raw_nonce_xyz',
+        authorizationCode: 'apple_auth_code_456',
+        givenName: '',
+        familyName: null,
+        deviceName: longDevice,
+      );
+
+      expect(capturedRequest.method, 'POST');
+      expect(capturedRequest.url.path, '/atrio/portal/api/auth/apple');
+      expect(capturedRequest.headers.containsKey('Authorization'), isFalse);
+
+      expect(capturedBody['identity_token'], 'apple_id_token_123');
+      expect(capturedBody['raw_nonce'], 'raw_nonce_xyz');
+      expect(capturedBody['authorization_code'], 'apple_auth_code_456');
+      expect(capturedBody.containsKey('given_name'), isFalse);
+      expect(capturedBody.containsKey('family_name'), isFalse);
+      expect(capturedBody['device_name'], longDevice.substring(0, 60));
+
+      expect(result['created'], isTrue);
+      expect(api.token, 'apple_jwt_access');
+      expect(await mockStorage.getAccessToken(), 'apple_jwt_access');
+      expect(await mockStorage.getRefreshToken(), 'apple_jwt_refresh');
+    });
+
+    test('UserProvider.loginWithApple maneja 201/200, hidrata /me y persiste auth_provider=apple', () async {
+      final mockStorage = MockTokenStorageService();
+      final mockClient = MockClient((request) async {
+        if (request.url.path.endsWith('/auth/apple')) {
+          return http.Response(
+            jsonEncode({
+              'token': 'apple_access_201',
+              'refresh_token': 'apple_refresh_201',
+              'created': true,
+              'user': {
+                'id': 301,
+                'name': 'María Apple',
+                'email': 'maria@privaterelay.appleid.com',
+                'role': 'user',
+              },
+            }),
+            201,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        if (request.url.path.endsWith('/me')) {
+          return http.Response(
+            jsonEncode({
+              'id': 301,
+              'name': 'María Apple',
+              'email': 'maria@privaterelay.appleid.com',
+              'role': 'member',
+              'membership_status': 'approved',
+              'church': {
+                'id': 21,
+                'name': 'Iglesia Gracia',
+                'has_active_subscription': true,
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response('{}', 200);
+      });
+
+      final api = AtrioApi(
+        baseUrl: 'https://test.atrioapp.org',
+        client: mockClient,
+        storageService: mockStorage,
+      );
+      final userProvider = UserProvider(api: api, storageService: mockStorage);
+
+      final res = await userProvider.loginWithApple(
+        identityToken: 'apple_token',
+        rawNonce: 'raw_nonce',
+        authorizationCode: 'auth_code',
+        givenName: 'María',
+        familyName: 'Apple',
+        deviceName: 'iPhone 15',
+      );
+
+      expect(res, isNotNull);
+      expect(res!['created'], isTrue);
+      expect(userProvider.isAuthenticated, isTrue);
+      expect(userProvider.currentUser?.nombre, 'María Apple');
+      expect(userProvider.currentUser?.iglesiaId, 21);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('isLoggedIn'), isTrue);
+      expect(prefs.getString('auth_provider'), 'apple');
+    });
+
+    test('UserProvider.loginWithApple traduce correctamente códigos de error de Apple (401/400/409/502/503)', () async {
+      Future<String?> runWithError(int status, String code) async {
+        final mockStorage = MockTokenStorageService();
+        final mockClient = MockClient((request) async {
+          return http.Response(
+            jsonEncode({'error': 'Backend error', 'code': code}),
+            status,
+          );
+        });
+        final api = AtrioApi(
+          baseUrl: 'https://test.atrioapp.org',
+          client: mockClient,
+          storageService: mockStorage,
+        );
+        final provider = UserProvider(api: api, storageService: mockStorage);
+        final res = await provider.loginWithApple(
+          identityToken: 'token',
+          rawNonce: 'nonce',
+        );
+        expect(res, isNull);
+        return provider.errorMessage;
+      }
+
+      expect(
+        await runWithError(401, 'invalid_apple_token'),
+        contains('token de Apple'),
+      );
+      expect(
+        await runWithError(401, 'invalid_apple_nonce'),
+        contains('seguridad del inicio de sesión con Apple'),
+      );
+      expect(
+        await runWithError(400, 'email_missing'),
+        contains('correo electrónico'),
+      );
+      expect(
+        await runWithError(409, 'account_exists'),
+        contains('cuenta registrada con este correo'),
+      );
+      expect(
+        await runWithError(502, 'apple_unavailable'),
+        contains('servicios de Apple'),
+      );
+      expect(
+        await runWithError(503, 'apple_disabled'),
+        contains('desactivado'),
+      );
     });
   });
 }

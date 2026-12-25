@@ -48,6 +48,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continuarConApple => 'Continue with Apple';
 
   @override
+  String get accederConAppleId => 'Sign in with Apple ID';
+
+  @override
   String get explorarInvitado => 'Explore as guest';
 
   @override
@@ -3741,6 +3744,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorGoogleDesactivado =>
       'Sign in with Google is temporarily disabled.';
+
+  @override
+  String get errorConexionAppleTitulo => 'Apple Connection';
+
+  @override
+  String get errorAppleRed =>
+      'Could not connect to Apple services. Please check your internet connection and try again.';
+
+  @override
+  String get errorAppleGenerico =>
+      'Could not complete sign-in with Apple. Please try again.';
+
+  @override
+  String get errorAppleNoToken =>
+      'Apple did not return a valid identity token. Please try again.';
 
   @override
   String bienvenidoAtrioUsuario(String nombre) {

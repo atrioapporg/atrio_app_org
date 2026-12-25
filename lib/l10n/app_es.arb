@@ -23,6 +23,7 @@
     "description": "Nombre de usuario por defecto para inicio de sesión con Google"
   },
   "continuarConApple": "Continuar con Apple",
+  "accederConAppleId": "Acceder con Apple ID",
   "explorarInvitado": "Explorar como invitado",
   "avisoPrivacidadOdoo": "Al continuar, vinculas tu cuenta de forma segura con el servidor eclesial de ATRIO en Odoo ERP.",
   "terminosDeUso": "Términos de uso",
@@ -1887,6 +1888,10 @@
   "errorGoogleCuentaExiste": "Ya existe una cuenta con este correo. Ingresa con tu contraseña.",
   "errorGoogleEmailNoVerificado": "Tu cuenta de Google no tiene el correo electrónico verificado.",
   "errorGoogleDesactivado": "El inicio de sesión con Google está temporalmente desactivado.",
+  "errorConexionAppleTitulo": "Conexión con Apple",
+  "errorAppleRed": "No se pudo conectar con los servicios de Apple. Verifica tu conexión a internet e intenta nuevamente.",
+  "errorAppleGenerico": "No se pudo completar el inicio de sesión con Apple. Por favor, intenta de nuevo.",
+  "errorAppleNoToken": "Apple no devolvió un token de identidad válido. Intenta nuevamente.",
   "bienvenidoAtrioUsuario": "¡Bienvenido a ATRIO, {nombre}!",
   "@bienvenidoAtrioUsuario": {
     "description": "Mensaje de bienvenida para usuario nuevo",

@@ -155,6 +155,7 @@ class AtrioApi {
   bool _isPublicAuthEndpoint(String path) {
     return path == '/auth/login' ||
         path == '/auth/google' ||
+        path == '/auth/apple' ||
         path == '/auth/refresh' ||
         path == '/auth/password/reset' ||
         path == '/register' ||
@@ -269,6 +270,7 @@ class AtrioApi {
     final isPublicAuth =
         path == '/auth/login' ||
         path == '/auth/google' ||
+        path == '/auth/apple' ||
         path == '/auth/refresh' ||
         path == '/auth/password/reset' ||
         path.contains('/auth/social_login') ||
@@ -636,6 +638,61 @@ class AtrioApi {
       'POST',
       '/auth/google',
       body: {'id_token': idToken, 'device_name': deviceName},
+      retryAuth: false,
+    );
+
+    token = (data['token'] ?? data['access_token']) as String?;
+    refreshToken = data['refresh_token'] as String?;
+    if (token != null && token!.isNotEmpty) {
+      tokenExpiresAt = _extractTokenExpiry(data, token);
+      _sessionExpiredNotified = false;
+    }
+
+    if (storageService != null && token != null && refreshToken != null) {
+      await storageService!.saveTokens(
+        accessToken: token!,
+        refreshToken: refreshToken!,
+        expiresAt: tokenExpiresAt,
+      );
+    }
+
+    return data;
+  }
+
+  /// Inicia sesión o registra al usuario mediante Sign in with Apple (POST /auth/apple).
+  /// Envía el identity_token, raw_nonce y campos opcionales según la guía oficial.
+  /// Guarda tokens de acceso y refresco de forma segura en flutter_secure_storage.
+  Future<Map<String, dynamic>> loginWithApple({
+    required String identityToken,
+    required String rawNonce,
+    String? authorizationCode,
+    String? givenName,
+    String? familyName,
+    String deviceName = 'Flutter App',
+  }) async {
+    final trimmedDevice = deviceName.trim();
+    final effectiveDeviceName = trimmedDevice.isEmpty
+        ? 'Flutter App'
+        : (trimmedDevice.length > 60
+            ? trimmedDevice.substring(0, 60)
+            : trimmedDevice);
+
+    final body = <String, dynamic>{
+      'identity_token': identityToken,
+      'raw_nonce': rawNonce,
+      if (authorizationCode != null && authorizationCode.isNotEmpty)
+        'authorization_code': authorizationCode,
+      if (givenName != null && givenName.trim().isNotEmpty)
+        'given_name': givenName.trim(),
+      if (familyName != null && familyName.trim().isNotEmpty)
+        'family_name': familyName.trim(),
+      'device_name': effectiveDeviceName,
+    };
+
+    final data = await _send(
+      'POST',
+      '/auth/apple',
+      body: body,
       retryAuth: false,
     );
 

@@ -37,6 +37,7 @@ dependencies:
   # ----------------------------------------------------------------------------
   google_sign_in: ^5.4.0 # Flujo de autenticación OAuth nativo con Google
   sign_in_with_apple: ^6.1.1 # Flujo de autenticación oficial con Apple ID (obligatorio en iOS)
+  crypto: ^3.0.3 # Hash SHA-256 para nonce de Sign in with Apple
   # flutter_facebook_auth: ^7.2.0 # (Opcional/Comentado) Autenticación con Facebook
 
   # ----------------------------------------------------------------------------

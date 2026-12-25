@@ -20,6 +20,7 @@
   "continuarConGoogle": "Continue with Google",
   "usuarioGoogle": "Google User",
   "continuarConApple": "Continue with Apple",
+  "accederConAppleId": "Sign in with Apple ID",
   "explorarInvitado": "Explore as guest",
   "avisoPrivacidadOdoo": "By continuing, you securely link your account with the ATRIO church server in Odoo ERP.",
   "terminosDeUso": "Terms of use",
@@ -1806,6 +1807,10 @@
   "errorGoogleCuentaExiste": "An account already exists with this email. Please sign in with your password.",
   "errorGoogleEmailNoVerificado": "Your Google account does not have a verified email address.",
   "errorGoogleDesactivado": "Sign in with Google is temporarily disabled.",
+  "errorConexionAppleTitulo": "Apple Connection",
+  "errorAppleRed": "Could not connect to Apple services. Please check your internet connection and try again.",
+  "errorAppleGenerico": "Could not complete sign-in with Apple. Please try again.",
+  "errorAppleNoToken": "Apple did not return a valid identity token. Please try again.",
   "bienvenidoAtrioUsuario": "Welcome to ATRIO, {nombre}!",
   "@bienvenidoAtrioUsuario": {
     "description": "Welcome message for new user",

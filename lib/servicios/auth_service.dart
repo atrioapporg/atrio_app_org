@@ -1,7 +1,34 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:atrio/data/app_config.dart';
+
+/// Resultado unificado del inicio de sesión con Sign in with Apple.
+class AppleSignInResult {
+  final String identityToken;
+  final String rawNonce;
+  final String? authorizationCode;
+  final String? givenName;
+  final String? familyName;
+  final String? email;
+  final String? userIdentifier;
+
+  const AppleSignInResult({
+    required this.identityToken,
+    required this.rawNonce,
+    this.authorizationCode,
+    this.givenName,
+    this.familyName,
+    this.email,
+    this.userIdentifier,
+  });
+}
 
 /// Resultado unificado del inicio de sesión con Google Sign-In.
 /// Soporta tanto el flujo estándar con `idToken` (OAuth Web Client ID) como
@@ -180,6 +207,99 @@ class AuthService {
       }
     } catch (e) {
       debugPrint('💥 [AuthService] Error general en revokeGoogleSession(): $e');
+    }
+  }
+
+  /// Genera un nonce aleatorio criptográficamente seguro para Sign in with Apple.
+  static String generateRawNonce([int length = 32]) {
+    const chars =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._';
+    final random = Random.secure();
+    return List.generate(
+      length,
+      (_) => chars[random.nextInt(chars.length)],
+    ).join();
+  }
+
+  /// Calcula el hash SHA-256 en hexadecimal de [input] para enviarlo a Apple.
+  static String sha256ofString(String input) {
+    return sha256.convert(utf8.encode(input)).toString();
+  }
+
+  /// Devuelve el nombre del dispositivo (máx. 60 caracteres) para `POST /auth/apple`.
+  static String getAppleDeviceName() {
+    if (kIsWeb) return 'App Atrio Apple';
+    try {
+      final host = Platform.localHostname.trim();
+      if (host.isEmpty) return 'App Atrio Apple';
+      return host.length > 60 ? host.substring(0, 60) : host;
+    } catch (_) {
+      return 'App Atrio Apple';
+    }
+  }
+
+  /// Inicia el flujo oficial de Sign in with Apple con nonce SHA-256.
+  /// Devuelve `null` si el usuario cancela explícitamente el modal de Apple.
+  static Future<AppleSignInResult?> signInWithApple() async {
+    final rawNonce = generateRawNonce();
+    final hashedNonce = sha256ofString(rawNonce);
+
+    try {
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: hashedNonce,
+        webAuthenticationOptions: AppConfig.appleServiceId.isNotEmpty
+            ? WebAuthenticationOptions(
+                clientId: AppConfig.appleServiceId,
+                redirectUri: Uri.parse(
+                  '${AppConfig.odooBaseUrl}/api/v1/auth/apple/callback',
+                ),
+              )
+            : null,
+      );
+
+      final identityToken = credential.identityToken;
+      final givenName = credential.givenName?.trim();
+      final familyName = credential.familyName?.trim();
+
+      debugPrint(
+        '🍎 [AuthService] Credencial Apple recibida -> '
+        'hasIdentityToken: ${identityToken != null && identityToken.isNotEmpty}, '
+        'hasAuthCode: ${credential.authorizationCode != null && credential.authorizationCode!.isNotEmpty}, '
+        'hasEmail: ${credential.email != null && credential.email!.isNotEmpty}, '
+        'hasName: ${(givenName != null && givenName.isNotEmpty) || (familyName != null && familyName.isNotEmpty)}',
+      );
+
+      if (identityToken == null || identityToken.isEmpty) {
+        throw StateError('apple_missing_identity_token');
+      }
+
+      return AppleSignInResult(
+        identityToken: identityToken,
+        rawNonce: rawNonce,
+        authorizationCode: credential.authorizationCode,
+        givenName: (givenName != null && givenName.isNotEmpty) ? givenName : null,
+        familyName: (familyName != null && familyName.isNotEmpty) ? familyName : null,
+        email: credential.email,
+        userIdentifier: credential.userIdentifier,
+      );
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) {
+        debugPrint(
+          '🍎 [AuthService] Sign in with Apple cancelado por el usuario (code: ${e.code}, message: ${e.message}).',
+        );
+        return null;
+      }
+      debugPrint(
+        '❌ [AuthService] SignInWithAppleAuthorizationException -> code: ${e.code}, message: ${e.message}',
+      );
+      rethrow;
+    } catch (e) {
+      debugPrint('❌ [AuthService] Error inesperado en signInWithApple: $e');
+      rethrow;
     }
   }
 }

@@ -1,5 +1,4 @@
 import 'package:atrio/atrio_api.dart';
-import 'package:atrio/data/app_config.dart';
 import 'package:atrio/data/atrio_database_helper.dart';
 import 'package:atrio/l10n/app_localizations.dart';
 import 'package:atrio/main.dart';
@@ -67,8 +66,8 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
   bool _isLoadingCredentials = false;
   bool _isLoginSuccess = false;
 
-  // Oculto temporalmente mientras el backend Odoo 19 habilita Sign in with Apple.
-  final bool _mostrarLoginApple = false;
+  // Botón Sign in with Apple habilitado en la pantalla de acceso.
+  final bool _mostrarLoginApple = true;
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -295,10 +294,12 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                 ),
                                 SizedBox(height: isCompact ? 24 : 32),
 
-                                // Botón 2: Continuar con Apple
+                                // Botón 2: Acceder con Apple ID
                                 if (_mostrarLoginApple) ...[
                                   _buildPillButton(
-                                    title: 'Continuar con Apple',
+                                    title:
+                                        l10n?.accederConAppleId ??
+                                        'Acceder con Apple ID',
                                     backgroundColor: Colors.black,
                                     textColor: Colors.white,
                                     icon: const FaIcon(
@@ -1764,67 +1765,59 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
     }
 
     setState(() => _isLoadingApple = true);
+    final l10n = AppLocalizations.of(context);
 
     try {
-      debugPrint('[AUTH] Iniciando flujo nativo de Sign in with Apple...');
+      debugPrint('[AUTH] Iniciando flujo oficial de Sign in with Apple...');
 
-      final credential = await SignInWithApple.getAppleIDCredential(
-        scopes: [
-          AppleIDAuthorizationScopes.email,
-          AppleIDAuthorizationScopes.fullName,
-        ],
-        webAuthenticationOptions: AppConfig.appleServiceId.isNotEmpty
-            ? WebAuthenticationOptions(
-                clientId: AppConfig.appleServiceId,
-                redirectUri: Uri.parse(
-                  '${AppConfig.odooBaseUrl}/api/v1/auth/apple/callback',
-                ),
-              )
-            : null,
-      );
-
-      final String nombre = [
-        credential.givenName ?? '',
-        credential.familyName ?? '',
-      ].join(' ').trim();
-      final String email = credential.email ?? '';
-
-      final String nombreFinal = nombre.isNotEmpty ? nombre : 'Usuario Apple';
-      final String emailFinal = email.isNotEmpty
-          ? email
-          : 'apple_user_${credential.userIdentifier?.substring(0, 6)}@privaterelay.appleid.com';
-
-      final usuarioExistente = await AtrioDatabaseHelper.instance.getUsuario();
-      final String iglesiaExistente =
-          (usuarioExistente != null &&
-              usuarioExistente['iglesia_nombre'] != null &&
-              usuarioExistente['iglesia_nombre'].toString().trim().isNotEmpty &&
-              usuarioExistente['iglesia_nombre'].toString().trim() !=
-                  'Sin iglesia seleccionada')
-          ? usuarioExistente['iglesia_nombre'].toString().trim()
-          : 'Sin iglesia seleccionada';
-
+      final AppleSignInResult? appleResult = await AuthService.signInWithApple();
       if (!mounted) return;
+
+      if (appleResult == null) {
+        // El usuario canceló explícitamente el modal de Apple.
+        return;
+      }
 
       final userProvider = context.read<UserProvider>();
-      final ok = await userProvider.loginWithSocial(
-        provider: 'apple',
-        email: emailFinal,
-        nombre: nombreFinal,
-        idToken: credential.identityToken,
-        serverAuthCode: credential.authorizationCode,
-        iglesiaActual: iglesiaExistente,
-        deviceName: 'App Atrio Apple',
+      final res = await userProvider.loginWithApple(
+        identityToken: appleResult.identityToken,
+        rawNonce: appleResult.rawNonce,
+        authorizationCode: appleResult.authorizationCode,
+        givenName: appleResult.givenName,
+        familyName: appleResult.familyName,
+        deviceName: AuthService.getAppleDeviceName(),
       );
 
       if (!mounted) return;
 
-      if (!ok) {
+      if (res == null) {
         _mostrarMensajeError(
-          userProvider.errorMessage ?? 'No se pudo completar el acceso con Apple. Verifica tu cuenta o conexión.',
+          userProvider.errorMessage ??
+              (l10n?.errorAppleGenerico ??
+                  'No se pudo completar el inicio de sesión con Apple. Por favor, intenta de nuevo.'),
         );
         return;
       }
+
+      final iglesiaProvider = context.read<IglesiaProvider>();
+      final user = userProvider.currentUser;
+      if (user != null) {
+        await iglesiaProvider.syncWithUser(
+          user,
+          isAuthenticated: userProvider.hasSelectedOrLinkedChurch,
+        );
+      }
+      if (!mounted) return;
+
+      final bool created = res['created'] == true;
+      final String nombreFallback = [
+        appleResult.givenName ?? '',
+        appleResult.familyName ?? '',
+      ].join(' ').trim();
+      final String nombreUsuario =
+          userProvider.currentUser?.nombre.isNotEmpty == true
+              ? userProvider.currentUser!.nombre
+              : (nombreFallback.isNotEmpty ? nombreFallback : 'Usuario Apple');
 
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1839,7 +1832,11 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '¡Bienvenido ${userProvider.currentUser?.nombre ?? nombreFinal}!',
+                  created
+                      ? (l10n?.bienvenidoAtrioUsuario(nombreUsuario) ??
+                          '¡Bienvenido a ATRIO, $nombreUsuario!')
+                      : (l10n?.bienvenidoDeNuevoUsuario(nombreUsuario) ??
+                          '¡Bienvenido de nuevo, $nombreUsuario!'),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -1855,13 +1852,55 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
         ),
       );
 
-      await _redirigirUsuarioPostLogin();
+      if (created && !userProvider.hasSelectedOrLinkedChurch) {
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          TradicionCristianaScreen.routeName,
+          (route) => false,
+        );
+        return;
+      }
+
+      await _redirigirUsuarioPostLogin(esUsuarioExistente: !created);
+    } on SignInWithAppleAuthorizationException catch (e) {
+      debugPrint('[AUTH] SignInWithAppleAuthorizationException: ${e.code}');
+      if (e.code != AuthorizationErrorCode.canceled && mounted) {
+        _mostrarMensajeError(
+          l10n?.errorAppleGenerico ??
+              'No se pudo completar el inicio de sesión con Apple. Por favor, intenta de nuevo.',
+        );
+      }
+    } on StateError catch (e) {
+      debugPrint('[AUTH] StateError en Sign in with Apple: $e');
+      if (mounted) {
+        _mostrarMensajeError(
+          e.message == 'apple_missing_identity_token'
+              ? (l10n?.errorAppleNoToken ??
+                  'Apple no devolvió un token de identidad válido. Intenta nuevamente.')
+              : (l10n?.errorAppleGenerico ??
+                  'No se pudo completar el inicio de sesión con Apple. Por favor, intenta de nuevo.'),
+        );
+      }
     } catch (error) {
       debugPrint('[AUTH] Error en Sign in with Apple: $error');
-      if (!error.toString().contains('canceled') &&
-          !error.toString().contains('cancelled')) {
+      if (!mounted) return;
+      final bool isNetwork =
+          error.toString().contains('SocketException') ||
+          error.toString().contains('ClientException') ||
+          error.toString().contains('TimeoutException');
+
+      if (isNetwork) {
+        AtrioConnectivityAlert.show(
+          context,
+          title: l10n?.errorConexionAppleTitulo ?? 'Conexión con Apple',
+          message: l10n?.errorAppleRed ??
+              'No se pudo conectar con los servicios de Apple. Verifica tu conexión a internet e intenta nuevamente.',
+          onRetry: () => _iniciarSesionApple(),
+        );
+      } else {
         _mostrarMensajeError(
-          'No se pudo completar el acceso con Apple. Verifica tu cuenta o conexión.',
+          l10n?.errorAppleGenerico ??
+              'No se pudo completar el inicio de sesión con Apple. Por favor, intenta de nuevo.',
         );
       }
     } finally {

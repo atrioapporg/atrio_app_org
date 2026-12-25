@@ -1494,6 +1494,135 @@ class UserProvider extends ChangeNotifier {
     }
   }
 
+  /// Inicia sesión o registra usuario mediante Sign in with Apple oficial (POST /auth/apple).
+  /// Guarda tokens en almacenamiento seguro y puebla UserModel y rawMeData.
+  /// Devuelve el payload completo (incluye data['created'] == true si es usuario nuevo) o null si falla.
+  Future<Map<String, dynamic>?> loginWithApple({
+    required String identityToken,
+    required String rawNonce,
+    String? authorizationCode,
+    String? givenName,
+    String? familyName,
+    String deviceName = 'Flutter App',
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final data = await _api.loginWithApple(
+        identityToken: identityToken,
+        rawNonce: rawNonce,
+        authorizationCode: authorizationCode,
+        givenName: givenName,
+        familyName: familyName,
+        deviceName: deviceName,
+      );
+
+      Map<String, dynamic> effectiveData = Map<String, dynamic>.from(data);
+      if (_api.isAuthenticated) {
+        try {
+          final meData = await _api.me();
+          if (meData.isNotEmpty) {
+            effectiveData = <String, dynamic>{
+              ...data,
+              ...meData,
+              if (data.containsKey('created')) 'created': data['created'],
+            };
+          }
+        } catch (meError) {
+          debugPrint(
+            '⚠️ [UserProvider] No se pudo hidratar /me tras loginWithApple: $meError',
+          );
+        }
+      }
+
+      ChurchQrManager.clearCache();
+      _rawMeData = effectiveData;
+      _currentUser = UserModel.fromOdooJson(effectiveData);
+      _api.defaultChurchId = _currentUser?.iglesiaId;
+      _api.isReadOnly = _currentUser?.isReadOnly ?? false;
+      await _persistCurrentUserLocally();
+
+      // Si el usuario nuevo o sin iglesia no tiene asignación legítima, limpiar residuos locales
+      if (!(_currentUser?.hasSelectedOrLinkedChurch ?? false)) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.remove('iglesia_guardada');
+          await AtrioDatabaseHelper.instance.guardarIglesiaNombre(
+            'Sin iglesia seleccionada',
+          );
+        } catch (e) {
+          debugPrint(
+            '[UserProvider] Advertencia limpiando iglesia previa residual: $e',
+          );
+        }
+      }
+
+      // Sincronizar SharedPreferences
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('isLoggedIn', true);
+        await prefs.setString('user_email', _currentUser!.email);
+        await prefs.setString('user_name', _currentUser!.nombre);
+        await prefs.setString('userEmail', _currentUser!.email);
+        await prefs.setString('userName', _currentUser!.nombre);
+        await prefs.setString('auth_provider', 'apple');
+      } catch (e) {
+        debugPrint(
+          '[UserProvider] Advertencia guardando en SharedPreferences: $e',
+        );
+      }
+
+      // Sincronizar SQLite (atrio.db)
+      try {
+        await AtrioDatabaseHelper.instance.guardarUsuario(<String, dynamic>{
+          'nombre': _currentUser!.nombre,
+          'email': _currentUser!.email,
+          'celular': _currentUser!.telefono ?? '',
+          'iglesia_nombre': _currentUser!.iglesiaActual,
+          'creado_en': DateTime.now().toIso8601String(),
+        });
+      } catch (e) {
+        debugPrint('[UserProvider] Advertencia guardando en SQLite: $e');
+      }
+
+      // Sincronizar token del dispositivo con Odoo (no bloqueante)
+      try {
+        await DeviceNotificationService.instance.registerDeviceWithBackend(
+          _api,
+        );
+      } catch (e) {
+        debugPrint(
+          '[UserProvider] Error no bloqueante al registrar dispositivo: $e',
+        );
+      }
+
+      _isLoading = false;
+      notifyListeners();
+      return effectiveData;
+    } on AtrioApiException catch (e) {
+      _errorMessage = _traducirErrorOdoo(e);
+      _isLoading = false;
+      notifyListeners();
+      return null;
+    } catch (e) {
+      debugPrint('[UserProvider] Error no controlado en loginWithApple: $e');
+      if (e.toString().contains('SocketException') ||
+          e.toString().contains('ClientException') ||
+          e.toString().contains('TimeoutException')) {
+        _errorMessage =
+            'Error de conexión con el servidor. Verifica tu conexión a internet.';
+      } else {
+        _errorMessage =
+            'Error al iniciar sesión con Apple. Intenta nuevamente.';
+      }
+      _isLoading = false;
+      notifyListeners();
+      return null;
+    }
+  }
+
   /// Registra una nueva iglesia en Odoo para el usuario actual (POST /me/church).
   /// Transiciona el rol del usuario a 'church_admin' con church.has_active_subscription == false.
   Future<Map<String, dynamic>> createMyChurch(
@@ -1899,6 +2028,13 @@ class UserProvider extends ChangeNotifier {
 
   /// Traduce los códigos de error estándar de Odoo a mensajes claros y amigables.
   String _traducirErrorOdoo(AtrioApiException e) {
+    if (e.code == 'invalid_apple_token') {
+      return 'El token de Apple no es válido o ha expirado. Por favor reintenta.';
+    }
+    if (e.code == 'invalid_apple_nonce') {
+      return 'No se pudo validar la seguridad del inicio de sesión con Apple. Intenta nuevamente.';
+    }
+
     // Si el servidor retorna HTTP 401 o códigos típicos de autenticación fallida
     if (e.status == 401 ||
         e.code == 'invalid_credentials' ||
@@ -1932,6 +2068,12 @@ class UserProvider extends ChangeNotifier {
         return 'El registro de nuevas cuentas no está disponible en este momento.';
       case 'google_disabled':
         return 'El inicio de sesión con Google está temporalmente desactivado.';
+      case 'email_missing':
+        return 'Apple no compartió tu correo electrónico. Inicia sesión con tu correo y contraseña.';
+      case 'apple_unavailable':
+        return 'Los servicios de Apple no respondieron en este momento. Intenta nuevamente.';
+      case 'apple_disabled':
+        return 'El inicio de sesión con Apple está temporalmente desactivado.';
       case 'church_deactivated':
         return 'Esta congregación ha sido desactivada por administración. Contacta a soporte.';
       case 'invalid_token':

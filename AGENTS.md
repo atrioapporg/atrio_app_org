@@ -1,6 +1,6 @@
 # AGENTS.md — Contexto Automático de ATRIO (Portable Windows / macOS)
 
-**ATRIO** (*"Vive tu Fe en comunidad"*) es una app móvil Flutter (`atrio` `1.0.0+51`, Dart SDK `^3.13.0`, `applicationId: com.atrio.atrio_app`) que conecta a feligreses, pastores y administradores con sus congregaciones locales. Usa `Provider` para estado, SQLite (`atrio.db` y `biblia_audio.db`) + `flutter_secure_storage` + `SharedPreferences` en local, y se integra con **Odoo 19 ERP (API v19.0.4)** mediante `lib/atrio_api.dart`. Cobertura prioritaria: República Dominicana (`DO`) y Honduras (`HN`). OS mínimos: Android 10 (API 29) e iOS 18.0.
+**ATRIO** (*"Vive tu Fe en comunidad"*) es una app móvil Flutter (`atrio` `1.0.0+52`, Dart SDK `^3.13.0`, `applicationId: com.atrio.atrio_app`) que conecta a feligreses, pastores y administradores con sus congregaciones locales. Usa `Provider` para estado, SQLite (`atrio.db` y `biblia_audio.db`) + `flutter_secure_storage` + `SharedPreferences` en local, y se integra con **Odoo 19 ERP (API v19.0.4)** mediante `lib/atrio_api.dart`. Cobertura prioritaria: República Dominicana (`DO`) y Honduras (`HN`). OS mínimos: Android 10 (API 29) e iOS 18.0.
 
 > **LECTURA OBLIGATORIA:** Antes de proponer o implementar cambios arquitectónicos, de navegación, RBAC, membresía, pagos/KYC, notificaciones o integración con Odoo 19, **lee primero `docs/ATRIO_MANUAL_IA.md`**.
 
@@ -22,11 +22,14 @@
 - Para automatización web, inspección o gestión en consola (Odoo 19, Google Cloud Console, App Store Connect, Flutter Web), priorizar el servidor MCP `playwright` sobre herramientas ad-hoc.
 
 ## Estado Actual de Publicación iOS (`app-store-connect-v1`)
-- **Identificadores App Store Connect:** Bundle ID `com.atrio.atrio-app` · Team ID `6AKZH2M28P` · App ID `6849291092` · Build TestFlight actual `1.0.0+51` (subido `2026-12-22`, en procesamiento; `Pruebas Internas`: 4 testers activos/invitados + 1 invitación pendiente).
+- **Identificadores App Store Connect:** Bundle ID `com.atrio.atrio-app` · Team ID `6AKZH2M28P` · App ID `6849291092` · Build TestFlight actual `1.0.0+52` (subido `2026-12-27`, en procesamiento; `Pruebas Internas`: 4 testers activos/invitados + 1 invitación pendiente).
+- **Avances aplicados (`2026-12-27`):**
+  - Sincronizada rama `app-store-connect-v1` con GitHub (`d03f587` modal de información del desarrollador en `PerfilScreen` + `f6ece1c` integración oficial de Sign in with Apple).
+  - Limpiados 2 warnings de `dart analyze` en `lib/servicios/auth_service.dart` (`authorizationCode` no-nulable); `dart analyze` en **0 errores/warnings** y suites clave de auth/perfil **24/24 en verde**.
+  - Compilado `1.0.0+52` (`flutter build ipa --release --dart-define-from-file=.env`) y subido a TestFlight vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
 - **Avances aplicados (`2026-12-22`):**
   - Restaurado `PRODUCT_BUNDLE_IDENTIFIER = "com.atrio.atrio-app"` en `ios/Runner.xcodeproj/project.pbxproj` (`Debug`/`Profile`/`Release`) tras archives erróneos (`com.precisiontech.dominord` / `atrio-app-org`), preservando `DEVELOPMENT_TEAM = 6AKZH2M28P`, `ios/Runner/PrivacyInfo.xcprivacy` y configuración solo-iPhone.
-  - Compilado `1.0.0+51` (`flutter build ipa --release --dart-define-from-file=.env`), verificados los metadatos del archive y subido a TestFlight vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
-  - Cambios locales aún sin commit en `app-store-connect-v1` (`PrivacyInfo.xcprivacy`, `project.pbxproj`, `pubspec.yaml` `1.0.0+51`, `AGENTS.md`, `docs/CHECKLIST_APP_STORE_IOS.md`).
+  - Compilado `1.0.0+51` y subido a TestFlight vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
 - **Avances aplicados (`2026-12-20`):**
   - Mejorados botones principales del login (+100% separación, +50% altura, +20% fuente e iconos/imagen) y modal de inicio de sesión con credenciales (+40% tipografía en botones, mayores áreas táctiles y espaciados) en `lib/screens/inicio_sesion_screen.dart`.
   - Robustecida detección de éxito en `lib/screens/crear_cuenta_screen.dart` y bump de versión a `1.0.0+50` en `pubspec.yaml`.
@@ -39,5 +42,5 @@
 - **Pendientes críticos antes de App Store Review (ver detalle en `docs/CHECKLIST_APP_STORE_IOS.md`):**
   1. Backend Odoo 19: aceptar audiencia iOS `641023137906-e55tpfogtu7728fnlunjlkrprgr2doo1.apps.googleusercontent.com` en `POST /auth/google` y hacer `church_id` opcional en `POST /register`.
   2. Cumplimiento Apple Guideline 4.8: antes de enviar a revisión, habilitar Sign in with Apple en Odoo 19 (`_mostrarLoginApple = true`) o deshabilitar Google en iOS.
-  3. Completar pruebas internas en TestFlight sobre `1.0.0 (51)` (autenticación, panel **Administración Pastoral** `church_admin` y módulos core), ejecutar `dart analyze` + `flutter test` 100% en verde y hacer commit + push en `app-store-connect-v1`.
+  3. Completar pruebas internas en TestFlight sobre `1.0.0 (52)` (autenticación incluyendo Sign in with Apple, modal de información del desarrollador, panel **Administración Pastoral** `church_admin` y módulos core).
   4. Enviar invitación en App Store Connect (`Usuarios y Acceso`) y TestFlight (`Pruebas Internas`) a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) y descartar en Xcode Organizer los 3 archives erróneos del `2026-12-22` (`2:37`, `2:43` y `3:33 AM`).

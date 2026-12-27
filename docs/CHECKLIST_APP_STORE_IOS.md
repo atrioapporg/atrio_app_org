@@ -4,10 +4,19 @@
 
 ---
 
-## 1. Punto Exacto Donde Quedamos (`2026-12-22`)
+## 1. Punto Exacto Donde Quedamos (`2026-12-27`)
 
-- **Rama activa:** `app-store-connect-v1` (base `5dd41e3`, versión `1.0.0+51` compilada y subida a TestFlight; cambios locales pendientes de commit/push).
-- **Dispositivo de prueba:** iPhone 11 (`Leningrado`) con build `--release` instalado (`--dart-define-from-file=.env`; pendiente actualizar a `1.0.0 (51)` vía TestFlight).
+- **Rama activa:** `app-store-connect-v1` (sincronizada con GitHub hasta `d03f587`, versión `1.0.0+52` compilada y subida a TestFlight).
+- **Dispositivo de prueba:** iPhone 11 (`Leningrado`) con build `--release` instalado (`--dart-define-from-file=.env`; pendiente actualizar a `1.0.0 (52)` vía TestFlight).
+
+### Cambios aplicados en la última sesión (`2026-12-27`)
+1. **Sincronización con GitHub (`app-store-connect-v1`):**
+   - Integrado `d03f587` (`feat(perfil): agregar botón y modal de información del desarrollador`) realizado desde la otra computadora, junto a `f6ece1c` (`feat(auth): agregar botón e integración oficial de Sign in with Apple`).
+2. **Limpieza de análisis estático (`lib/servicios/auth_service.dart`):**
+   - Eliminados 2 warnings de null-safety redundante en `credential.authorizationCode`; `dart analyze` en **0 errores / 0 warnings** y suites clave de auth/perfil **24/24 en verde**.
+3. **Compilación y publicación en TestFlight (`1.0.0+52`):**
+   - Compilado `build/ios/archive/Runner.xcarchive` (`265.0MB`) y `build/ios/ipa/atrio.ipa` (`53.3MB`) con `flutter build ipa --release --dart-define-from-file=.env`.
+   - Verificados metadatos (`com.atrio.atrio-app`, `1.0.0 (52)`, Team `6AKZH2M28P`, `ITSAppUsesNonExemptEncryption = false`) y subido a App Store Connect vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
 
 ### Cambios aplicados en la última sesión (`2026-12-22`)
 1. **Restauración de Bundle ID y manifiesto de privacidad (`ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/PrivacyInfo.xcprivacy`):**
@@ -48,7 +57,7 @@
    - Verificado en vivo en iPhone 11: registro nuevo + solicitud `membership_pending` respondieron `200 OK`.
 
 ### Estado de App Store Connect / TestFlight (`App ID 6849291092`)
-- **Compilación actual en TestFlight:** `1.0.0 (51)` (subida el `22 dic. 2026`, en procesamiento/disponible para `Pruebas Internas`; reemplaza a `1.0.0 (50)`).
+- **Compilación actual en TestFlight:** `1.0.0 (52)` (subida el `27 dic. 2026`, en procesamiento/disponible para `Pruebas Internas`; reemplaza a `1.0.0 (51)`).
 - **Grupo `Pruebas Internas` (4 testers activos/invitados + 1 invitación pendiente):**
   1. Titular de la cuenta (`Administración`)
   2. Tester interno principal (con `1.0.0 (49)` previa; actualizable a `1.0.0 (51)` vía TestFlight)

@@ -268,7 +268,7 @@ class AuthService {
       debugPrint(
         '🍎 [AuthService] Credencial Apple recibida -> '
         'hasIdentityToken: ${identityToken != null && identityToken.isNotEmpty}, '
-        'hasAuthCode: ${credential.authorizationCode != null && credential.authorizationCode!.isNotEmpty}, '
+        'hasAuthCode: ${credential.authorizationCode.isNotEmpty}, '
         'hasEmail: ${credential.email != null && credential.email!.isNotEmpty}, '
         'hasName: ${(givenName != null && givenName.isNotEmpty) || (familyName != null && familyName.isNotEmpty)}',
       );

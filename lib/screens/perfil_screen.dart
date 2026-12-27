@@ -18,6 +18,7 @@ import '../providers/user_provider.dart';
 import '../widgets/atrio_connectivity_alert.dart';
 import '../widgets/change_pending_banner.dart';
 import '../widgets/daily_verse_notification_settings_card.dart';
+import '../widgets/dialogo_info_desarrollador.dart';
 import '../widgets/editar_perfil_dialog.dart';
 import '../widgets/permission_guard.dart';
 import '../widgets/read_only_banner.dart';
@@ -579,6 +580,27 @@ class _PerfilScreenState extends State<PerfilScreen>
                               l10n?.terminosYPrivacidad ??
                               'Términos y privacidad',
                           route: TerminosPrivacidadScreen.routeName,
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: usableHeight * 0.025),
+                    _sectionLabel(
+                      l10n?.acercaDe ?? 'Acerca de',
+                      screenWidth,
+                      usableHeight,
+                    ),
+                    _buildMenuGroup(
+                      context: context,
+                      screenWidth: screenWidth,
+                      usableHeight: usableHeight,
+                      items: [
+                        _MenuItemData(
+                          icon: Icons.info_outline_rounded,
+                          label:
+                              l10n?.informacionDelDesarrollador ??
+                              'Información del desarrollador',
+                          onCustomTap: () =>
+                              DialogoInfoDesarrollador.mostrar(context),
                         ),
                       ],
                     ),

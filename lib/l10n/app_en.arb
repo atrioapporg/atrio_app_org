@@ -2346,5 +2346,33 @@
   "qrSinIglesiaAsignadaError": "You do not have an approved congregation assigned yet to generate the official QR code.",
   "@qrSinIglesiaAsignadaError": {
     "description": "Error message when the user has no approved congregation assigned to generate the official QR code"
+  },
+  "acercaDe": "About",
+  "@acercaDe": {
+    "description": "Title of the About section in profile"
+  },
+  "informacionDelDesarrollador": "Developer information",
+  "@informacionDelDesarrollador": {
+    "description": "Option to open the developer information modal"
+  },
+  "desarrollador": "Developer",
+  "@desarrollador": {
+    "description": "Role shown below the name in the developer modal"
+  },
+  "whatsapp": "WhatsApp",
+  "@whatsapp": {
+    "description": "WhatsApp channel label"
+  },
+  "github": "GitHub",
+  "@github": {
+    "description": "GitHub profile label"
+  },
+  "copiar": "Copy",
+  "@copiar": {
+    "description": "Tooltip for the copy to clipboard button"
+  },
+  "copiadoAlPortapapeles": "Copied to clipboard",
+  "@copiadoAlPortapapeles": {
+    "description": "Confirmation snackbar when copying a value to clipboard"
   }
 }

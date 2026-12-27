@@ -8351,6 +8351,48 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Aún no tienes una congregación aprobada asignada para generar el código QR oficial.'**
   String get qrSinIglesiaAsignadaError;
+
+  /// Título de la sección Acerca de en el perfil
+  ///
+  /// In es, this message translates to:
+  /// **'Acerca de'**
+  String get acercaDe;
+
+  /// Opción para abrir el modal con información del desarrollador
+  ///
+  /// In es, this message translates to:
+  /// **'Información del desarrollador'**
+  String get informacionDelDesarrollador;
+
+  /// Rol mostrado debajo del nombre en el modal del desarrollador
+  ///
+  /// In es, this message translates to:
+  /// **'Desarrollador'**
+  String get desarrollador;
+
+  /// Etiqueta del canal WhatsApp
+  ///
+  /// In es, this message translates to:
+  /// **'WhatsApp'**
+  String get whatsapp;
+
+  /// Etiqueta del perfil de GitHub
+  ///
+  /// In es, this message translates to:
+  /// **'GitHub'**
+  String get github;
+
+  /// Tooltip para el botón de copiar al portapapeles
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar'**
+  String get copiar;
+
+  /// Confirmación al copiar un dato al portapapeles
+  ///
+  /// In es, this message translates to:
+  /// **'Copiado al portapapeles'**
+  String get copiadoAlPortapapeles;
 }
 
 class _AppLocalizationsDelegate

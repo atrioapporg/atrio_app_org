@@ -4729,4 +4729,25 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get qrSinIglesiaAsignadaError =>
       'Aún no tienes una congregación aprobada asignada para generar el código QR oficial.';
+
+  @override
+  String get acercaDe => 'Acerca de';
+
+  @override
+  String get informacionDelDesarrollador => 'Información del desarrollador';
+
+  @override
+  String get desarrollador => 'Desarrollador';
+
+  @override
+  String get whatsapp => 'WhatsApp';
+
+  @override
+  String get github => 'GitHub';
+
+  @override
+  String get copiar => 'Copiar';
+
+  @override
+  String get copiadoAlPortapapeles => 'Copiado al portapapeles';
 }

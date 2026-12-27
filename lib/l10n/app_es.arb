@@ -2499,5 +2499,33 @@
   "qrSinIglesiaAsignadaError": "Aún no tienes una congregación aprobada asignada para generar el código QR oficial.",
   "@qrSinIglesiaAsignadaError": {
     "description": "Mensaje cuando el usuario no tiene una congregación aprobada asignada para generar el código QR"
+  },
+  "acercaDe": "Acerca de",
+  "@acercaDe": {
+    "description": "Título de la sección Acerca de en el perfil"
+  },
+  "informacionDelDesarrollador": "Información del desarrollador",
+  "@informacionDelDesarrollador": {
+    "description": "Opción para abrir el modal con información del desarrollador"
+  },
+  "desarrollador": "Desarrollador",
+  "@desarrollador": {
+    "description": "Rol mostrado debajo del nombre en el modal del desarrollador"
+  },
+  "whatsapp": "WhatsApp",
+  "@whatsapp": {
+    "description": "Etiqueta del canal WhatsApp"
+  },
+  "github": "GitHub",
+  "@github": {
+    "description": "Etiqueta del perfil de GitHub"
+  },
+  "copiar": "Copiar",
+  "@copiar": {
+    "description": "Tooltip para el botón de copiar al portapapeles"
+  },
+  "copiadoAlPortapapeles": "Copiado al portapapeles",
+  "@copiadoAlPortapapeles": {
+    "description": "Confirmación al copiar un dato al portapapeles"
   }
 }

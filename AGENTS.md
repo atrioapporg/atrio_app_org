@@ -27,6 +27,7 @@
   - Sincronizada rama `app-store-connect-v1` con GitHub (`d03f587` modal de información del desarrollador en `PerfilScreen` + `f6ece1c` integración oficial de Sign in with Apple).
   - Limpiados 2 warnings de `dart analyze` en `lib/servicios/auth_service.dart` (`authorizationCode` no-nulable); `dart analyze` en **0 errores/warnings** y suites clave de auth/perfil **24/24 en verde**.
   - Compilado `1.0.0+52` (`flutter build ipa --release --dart-define-from-file=.env`) y subido a TestFlight vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
+  - Commit `8b2766c` y actualización de memoria sincronizados en `origin/app-store-connect-v1`, listo para retomar mejoras en la próxima sesión (Windows o macOS).
 - **Avances aplicados (`2026-12-22`):**
   - Restaurado `PRODUCT_BUNDLE_IDENTIFIER = "com.atrio.atrio-app"` en `ios/Runner.xcodeproj/project.pbxproj` (`Debug`/`Profile`/`Release`) tras archives erróneos (`com.precisiontech.dominord` / `atrio-app-org`), preservando `DEVELOPMENT_TEAM = 6AKZH2M28P`, `ios/Runner/PrivacyInfo.xcprivacy` y configuración solo-iPhone.
   - Compilado `1.0.0+51` y subido a TestFlight vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
@@ -41,6 +42,7 @@
   - Botón Sign in with Apple oculto temporalmente (`_mostrarLoginApple = false`).
 - **Pendientes críticos antes de App Store Review (ver detalle en `docs/CHECKLIST_APP_STORE_IOS.md`):**
   1. Backend Odoo 19: aceptar audiencia iOS `641023137906-e55tpfogtu7728fnlunjlkrprgr2doo1.apps.googleusercontent.com` en `POST /auth/google` y hacer `church_id` opcional en `POST /register`.
-  2. Cumplimiento Apple Guideline 4.8: antes de enviar a revisión, habilitar Sign in with Apple en Odoo 19 (`_mostrarLoginApple = true`) o deshabilitar Google en iOS.
+  2. Cumplimiento Apple Guideline 4.8: en Flutter `_mostrarLoginApple = true` ya está implementado y activo (`f6ece1c`); verificar el endpoint `POST /atrio/portal/api/auth/apple` en Odoo 19 en dispositivo real antes de enviar a revisión (o, si backend no estuviera listo, ocultarlo junto a Google en iOS).
   3. Completar pruebas internas en TestFlight sobre `1.0.0 (52)` (autenticación incluyendo Sign in with Apple, modal de información del desarrollador, panel **Administración Pastoral** `church_admin` y módulos core).
   4. Enviar invitación en App Store Connect (`Usuarios y Acceso`) y TestFlight (`Pruebas Internas`) a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) y descartar en Xcode Organizer los 3 archives erróneos del `2026-12-22` (`2:37`, `2:43` y `3:33 AM`).
+  5. Sanear los 15 fallos preexistentes en la batería completa de `flutter test` (`297/312`: 6 tests en vivo contra Odoo, `android/app/google-services.json`, `sqflite` FFI, timeout de push mock y 6 aserciones heredadas).

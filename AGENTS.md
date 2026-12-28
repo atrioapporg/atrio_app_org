@@ -22,7 +22,7 @@
 - Para automatización web, inspección o gestión en consola (Odoo 19, Google Cloud Console, App Store Connect, Flutter Web), priorizar el servidor MCP `playwright` sobre herramientas ad-hoc.
 
 ## Estado Actual de Publicación iOS (`app-store-connect-v1`)
-- **Identificadores App Store Connect:** Bundle ID `com.atrio.atrio-app` · Team ID `6AKZH2M28P` · App ID `6849291092` · Build TestFlight actual `1.0.0+53` (subido `2026-12-28`, en procesamiento; integración `firebase_auth` validada en vivo en iPhone 11; `Pruebas Internas`: 4 testers activos/invitados + 1 invitación pendiente).
+- **Identificadores App Store Connect:** Bundle ID `com.atrio.atrio-app` · Team ID `6AKZH2M28P` · App ID `6849291092` · Build TestFlight actual `1.0.0+53` (subido `2026-12-28`, **procesado y disponible en TestFlight `Pruebas Internas`**; integración `firebase_auth` validada en vivo en iPhone 11; commit `1e3f7b4` sincronizado en `origin/app-store-connect-v1`; `Pruebas Internas`: 4 testers activos/invitados + 1 invitación pendiente).
 - **Avances aplicados (`2026-12-28`):**
   - Alineado proyecto Firebase `atrio-app-6c87c` (`754578286910`): iOS `com.atrio.atrio-app` (`1:754578286910:ios:2d35dda5a9974cc615646f`, App Store ID `6849291092`), Android `com.atrio.atrio_app` (SHA-1 debug/release y SHA-256 registrados) y Web `Atrio Web Portal` (`1:754578286910:web:ff65d020ae818ae315646f`, dominio autorizado `atrioapp.odoo19rd.com`).
   - Llave Sign in with Apple `.p8` (`Key ID: A69V43CRC8`, Team `6AKZH2M28P`) y Service Account de `atrio-app-6c87c` configurados en Odoo 19 (`odoo_firebase_auth` `19.0.2.0.0`).
@@ -50,6 +50,6 @@
   - Botón Sign in with Apple oculto temporalmente (`_mostrarLoginApple = false`).
 - **Pendientes críticos antes de App Store Review (ver detalle en `docs/CHECKLIST_APP_STORE_IOS.md`):**
   1. **Resuelto en backend (`2026-12-28`):** Google Sign-In y Sign in with Apple habilitados en Odoo 19 vía `odoo_firebase_auth` (`POST /atrio/portal/api/auth/firebase`), con `_mostrarLoginApple = true` en Flutter y validados en vivo en iPhone 11. Pendiente confirmar en vivo `POST /register` sin `church_id` obligatorio si aplica.
-  2. Completar pruebas internas sobre TestFlight `1.0.0 (53)` (`church_admin`, modal de información del desarrollador, módulos core, persistencia `/me`, cierre de sesión y baja de cuenta `5.1.1(v)`).
-  3. Enviar invitación en App Store Connect (`Usuarios y Acceso`) y TestFlight (`Pruebas Internas`) a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) y descartar en Xcode Organizer los 3 archives erróneos del `2026-12-22` (`2:37`, `2:43` y `3:33 AM`).
+  2. Completar pruebas internas mañana sobre TestFlight `1.0.0 (53)` (persistencia `/me`, cierre de sesión sin auto-relogueo, baja de cuenta `5.1.1(v)`, registro por correo, `church_admin`, modal de información del desarrollador y módulos core).
+  3. Completar login/2FA en App Store Connect y enviar invitación en `Usuarios y Acceso` / `Pruebas Internas` a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) y descartar en Xcode Organizer los 3 archives erróneos del `2026-12-22` (`2:37`, `2:43` y `3:33 AM`).
   4. Configurar cuenta demo + notas de revisión en App Store Connect y enviar `1.0.0 (53)` a **App Store Review**.

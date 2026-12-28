@@ -6,7 +6,7 @@
 
 ## 1. Punto Exacto Donde Quedamos (`2026-12-28`)
 
-- **Rama activa:** `app-store-connect-v1` (integración `firebase_auth` + Odoo 19, batería `flutter test` **315/315** en verde y build **`1.0.0+53`** subido a TestFlight).
+- **Rama activa:** `app-store-connect-v1` (integración `firebase_auth` + Odoo 19, batería `flutter test` **315/315** en verde, commit `1e3f7b4` en `origin/app-store-connect-v1` y build **`1.0.0+53` procesado y disponible en TestFlight**).
 - **Dispositivo de prueba:** iPhone 11 (`Leningrado`, `00008030-00126D810E42802E`) conectado al MacBook (`--dart-define-from-file=.env`).
 
 ### Cambios aplicados en la sesión (`2026-12-28`)
@@ -70,10 +70,10 @@
    - Verificado en vivo en iPhone 11: registro nuevo + solicitud `membership_pending` respondieron `200 OK`.
 
 ### Estado de App Store Connect / TestFlight (`App ID 6849291092`)
-- **Compilación actual en TestFlight:** `1.0.0 (53)` (subida el `28 dic. 2026`, en procesamiento/disponible para `Pruebas Internas`; reemplaza a `1.0.0 (52)`).
+- **Compilación actual en TestFlight:** `1.0.0 (53)` (subida y **procesada** el `28 dic. 2026`, disponible para `Pruebas Internas`; reemplaza a `1.0.0 (52)`).
 - **Grupo `Pruebas Internas` (4 testers activos/invitados + 1 invitación pendiente):**
   1. Titular de la cuenta (`Administración`)
-  2. Tester interno principal (con `1.0.0 (49)` previa; actualizable a `1.0.0 (52)` vía TestFlight)
+  2. Tester interno principal (actualizable a `1.0.0 (53)` vía TestFlight)
   3. Zayanira Henriquez (`Administración` — invitada en TestFlight `19 dic. 2026`)
   4. Cindy Carolina Jelmert Marte (`Administración` — invitada en TestFlight `19 dic. 2026`)
   5. **Pendiente:** Enviar invitación en App Store Connect (`Usuarios y Acceso`) y TestFlight (`Pruebas Internas`) a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) — quedó detenida en la pantalla de login/2FA de Apple.
@@ -94,7 +94,7 @@
 
 ---
 
-## 3. Checklist Completo de Pruebas Internas (Sobre `1.0.0 (52)` y Antes de App Store Review)
+## 3. Checklist Completo de Pruebas Internas (Sobre `1.0.0 (53)` y Antes de App Store Review)
 
 ### A. Autenticación y Ciclo de Vida
 - [x] **Sign in with Apple (`Acceder con Apple ID`):** Validado en vivo en iPhone 11 vía `firebase_auth` + `POST /atrio/portal/api/auth/firebase`.
@@ -124,15 +124,36 @@
   - `test/registro_flujo_iglesia_blindaje_test.dart` (test #4: actualizar expectativa de `SeleccionarIglesiaScreen` a `TradicionCristianaScreen`).
   - `test/social_auth_flow_test.dart` (test `PerfilScreen refleja la sesión activa de Google...`: ajustar matcher de `Icons.edit_outlined` que ahora aparece 2 veces).
 - [x] `dart analyze` (**0 errores/warnings**), batería completa `flutter test` (**315/315 en verde**) y subida de `1.0.0+53` a TestFlight (`** EXPORT SUCCEEDED **`).
-- [ ] Verificar en App Store Connect que `1.0.0 (53)` terminó de procesarse y está disponible para `Pruebas Internas`, y eliminar en Xcode Organizer los 3 archives erróneos del `2026-12-22`.
+- [x] Verificar en App Store Connect que `1.0.0 (53)` terminó de procesarse y está disponible para `Pruebas Internas`.
+- [ ] Eliminar en Xcode Organizer los 3 archives erróneos del `2026-12-22` (`2:37`, `2:43` y `3:33 AM`).
 - [x] Sanear los 15 fallos preexistentes en la batería completa de `flutter test` (`315/315` en verde; `odoo_live_*` con `MockClient` por defecto y modo vivo opcional vía `--dart-define=RUN_LIVE_ODOO_TESTS=true`).
 - [ ] Confirmar validación de `1.0.0 (53)` con los testers internos en TestFlight y enviar a **App Store Review** (con notas de revisión y cuenta demo configuradas en App Store Connect).
 
 ---
 
-## 4. Punto de Retoma para la Próxima Sesión
+## 4. Punto de Retoma y Qué Falta por Probar Mañana
 
-- **Sincronización inicial (Windows o macOS):** Ejecutar `git pull --ff-only origin app-store-connect-v1` para iniciar sobre la versión `1.0.0+53` con `315/315` tests en verde.
-- **Validación en TestFlight (`1.0.0 (53)`):** Confirmar con los testers internos el flujo completo (`church_admin`, persistencia/cierre/baja de cuenta, modal de información del desarrollador y módulos core).
-- **Backend Odoo 19:** Confirmar que `church_id` en `POST /register` es opcional sin depender del parche temporal.
-- **Operación App Store Connect / Xcode:** Enviar invitación pendiente a **Luis Linares** (`llinares809@gmail.com`), limpiar en Xcode Organizer los 3 archives erróneos del `2026-12-22` y enviar `1.0.0 (53)` a **App Store Review**.
+- **Sincronización inicial (Windows o macOS):** Ejecutar `git pull --ff-only origin app-store-connect-v1` para iniciar sobre `1.0.0+53` (`315/315` tests en verde, `dart analyze` 0 issues, build `1.0.0 (53)` ya disponible en TestFlight).
+
+### Bloque A — Pruebas pendientes en TestFlight `1.0.0 (53)` (iPhone 11 / testers internos)
+1. **Ciclo de vida y autenticación restante:**
+   - Cerrar por completo y reabrir la app para validar persistencia de sesión (`/me`).
+   - Probar **Cerrar sesión** y confirmar que limpia credenciales sin auto-reloguear.
+   - Probar registro por correo (`CrearCuentaScreen`), login por credenciales (`member` y `church_admin`) y recuperar contraseña.
+   - *(Con cuenta de prueba)* Probar **Eliminar cuenta** para confirmar revocación completa (`Guideline 5.1.1(v)`).
+2. **Panel Administración Pastoral (`church_admin` / Tab 4 `Pastoral`):**
+   - Validar KPIs/analíticas (`ChurchAdminDashboardScreen`), bandeja de solicitudes (aprobar, rechazar, responder), crear/editar eventos y prédicas, avisos/audiencias/buzón, póster QR PDF y campañas de anuncios.
+3. **Módulos core del feligrés y cumplimiento Apple:**
+   - **Inicio / QR / Deep Link:** escaneo QR, `MembershipPendingBanner` y `ChangePendingBanner`.
+   - **Explorar / Mapa:** carga de Google Maps en iOS y filtros sin `RenderFlex overflowed`.
+   - **Biblia (texto/audio) y Radio:** lectura, notas/favoritos en SQLite y audio en segundo plano.
+   - **Donaciones (`Guideline 3.2.1(vi)`):** flujo limpio sin enlaces externos prohibidos.
+   - **Notificaciones y perfil:** permisos FCM iOS, Oración Matutina (`DailyPrayerModalSheet`) y modal **Información del desarrollador** (`PerfilScreen` → `Acerca de`).
+
+### Bloque B — Operación App Store Connect y Xcode
+1. Completar login/2FA en App Store Connect y enviar la invitación pendiente a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) en *Usuarios y Acceso* y *TestFlight → Pruebas Internas*.
+2. Descartar en **Xcode Organizer** los 3 archives erróneos del `2026-12-22` (`2:37`, `2:43` y `3:33 AM`).
+3. Adjuntar **`1.0.0 (53)`** en la versión `1.0` de App Store Connect, verificar *App Information*, *App Privacy*, *Pricing* y capturas, cargar cuenta demo + notas de revisión y enviar a **App Store Review**.
+
+### Bloque C — Backend Odoo 19 (no bloqueante)
+1. Confirmar si `POST /register` ya acepta registro sin `church_id` obligatorio para poder retirar el parche temporal en `UserProvider.register`.

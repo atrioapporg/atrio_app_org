@@ -406,11 +406,10 @@ class AuthService {
       final givenName = credential.givenName?.trim();
       final familyName = credential.familyName?.trim();
 
-      final String authCode = credential.authorizationCode;
       debugPrint(
         '🍎 [AuthService] Credencial Apple recibida -> '
         'hasIdentityToken: ${identityToken != null && identityToken.isNotEmpty}, '
-        'hasAuthCode: ${authCode.isNotEmpty}, '
+        'hasAuthCode: ${credential.authorizationCode.isNotEmpty}, '
         'hasEmail: ${credential.email != null && credential.email!.isNotEmpty}, '
         'hasName: ${(givenName != null && givenName.isNotEmpty) || (familyName != null && familyName.isNotEmpty)}',
       );

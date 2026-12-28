@@ -1,6 +1,6 @@
 # AGENTS.md — Contexto Automático de ATRIO (Portable Windows / macOS)
 
-**ATRIO** (*"Vive tu Fe en comunidad"*) es una app móvil Flutter (`atrio` `1.0.0+51`, Dart SDK `^3.13.0`, `applicationId: com.atrio.atrio_app`) que conecta a feligreses, pastores y administradores con sus congregaciones locales. Usa `Provider` para estado, SQLite (`atrio.db` y `biblia_audio.db`) + `flutter_secure_storage` + `SharedPreferences` en local, y se integra con **Odoo 19 ERP (API v19.0.4)** mediante `lib/atrio_api.dart`. Cobertura prioritaria: República Dominicana (`DO`) y Honduras (`HN`). OS mínimos: Android 10 (API 29) e iOS 18.0.
+**ATRIO** (*"Vive tu Fe en comunidad"*) es una app móvil Flutter (`atrio` `1.0.0+52`, Dart SDK `^3.13.0`, `applicationId: com.atrio.atrio_app`) que conecta a feligreses, pastores y administradores con sus congregaciones locales. Usa `Provider` para estado, SQLite (`atrio.db` y `biblia_audio.db`) + `flutter_secure_storage` + `SharedPreferences` en local, y se integra con **Odoo 19 ERP (API v19.0.4)** mediante `lib/atrio_api.dart`. Cobertura prioritaria: República Dominicana (`DO`) y Honduras (`HN`). OS mínimos: Android 10 (API 29) e iOS 18.0.
 
 > **LECTURA OBLIGATORIA:** Antes de proponer o implementar cambios arquitectónicos, de navegación, RBAC, membresía, pagos/KYC, notificaciones o integración con Odoo 19, **lee primero `docs/ATRIO_MANUAL_IA.md`**.
 
@@ -22,16 +22,20 @@
 - Para automatización web, inspección o gestión en consola (Odoo 19, Google Cloud Console, App Store Connect, Flutter Web), priorizar el servidor MCP `playwright` sobre herramientas ad-hoc.
 
 ## Estado Actual de Publicación iOS (`app-store-connect-v1`)
-- **Identificadores App Store Connect:** Bundle ID `com.atrio.atrio-app` · Team ID `6AKZH2M28P` · App ID `6849291092` · Build TestFlight actual `1.0.0+51` (subido `2026-12-22`, en procesamiento; `Pruebas Internas`: 4 testers activos/invitados + 1 invitación pendiente).
+- **Identificadores App Store Connect:** Bundle ID `com.atrio.atrio-app` · Team ID `6AKZH2M28P` · App ID `6849291092` · Build TestFlight actual `1.0.0+52` (subido `2026-12-27`, en procesamiento; `Pruebas Internas`: 4 testers activos/invitados + 1 invitación pendiente).
 - **Avances aplicados (`2026-12-28`):**
   - Alineado proyecto Firebase `atrio-app-6c87c` (`754578286910`): iOS `com.atrio.atrio-app` (`1:754578286910:ios:2d35dda5a9974cc615646f`, App Store ID `6849291092`), Android `com.atrio.atrio_app` (SHA-1 debug/release y SHA-256 registrados) y Web `Atrio Web Portal` (`1:754578286910:web:ff65d020ae818ae315646f`, dominio autorizado `atrioapp.odoo19rd.com`).
   - Llave Sign in with Apple `.p8` (`Key ID: A69V43CRC8`, Team `6AKZH2M28P`) y Service Account de `atrio-app-6c87c` configurados en Odoo 19 (`odoo_firebase_auth` `19.0.2.0.0`).
   - Verificación en vivo contra `https://atrioapp.odoo19rd.com`: `GET /api/v1/auth/providers` (`200`), `POST /atrio/portal/api/auth/firebase` (`400`/`401` stateless) y `/web/login` (`200` con botones `Continuar con Google` y `Continuar con Apple`, 0 errores en consola).
   - Etapa 6 Flutter completada: `firebase_auth: ^6.7.1`, `AtrioApi.loginWithFirebase`, `UserProvider.loginWithFirebase`, `AuthService` (Google/Apple → Firebase + bóveda de nombre Apple + `signOutFirebase`), `InicioSesionScreen` (`_mostrarLoginApple = true`, fallback automático si `404`), `AtrioHttpLogger` con `[REDACTED]`, OAuth iOS/Android alineado a `754578286910` y removida clave Maps hardcodeada en `lib/data/app_config.dart`.
+- **Avances aplicados (`2026-12-27`):**
+  - Sincronizada rama `app-store-connect-v1` con GitHub (`d03f587` modal de información del desarrollador en `PerfilScreen` + `f6ece1c` integración oficial de Sign in with Apple).
+  - Limpiados 2 warnings de `dart analyze` en `lib/servicios/auth_service.dart` (`authorizationCode` no-nulable); `dart analyze` en **0 errores/warnings** y suites clave de auth/perfil **24/24 en verde**.
+  - Compilado `1.0.0+52` (`flutter build ipa --release --dart-define-from-file=.env`) y subido a TestFlight vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
+  - Commit `8b2766c` y actualización de memoria sincronizados en `origin/app-store-connect-v1`, listo para retomar mejoras en la próxima sesión (Windows o macOS).
 - **Avances aplicados (`2026-12-22`):**
   - Restaurado `PRODUCT_BUNDLE_IDENTIFIER = "com.atrio.atrio-app"` en `ios/Runner.xcodeproj/project.pbxproj` (`Debug`/`Profile`/`Release`) tras archives erróneos (`com.precisiontech.dominord` / `atrio-app-org`), preservando `DEVELOPMENT_TEAM = 6AKZH2M28P`, `ios/Runner/PrivacyInfo.xcprivacy` y configuración solo-iPhone.
-  - Compilado `1.0.0+51` (`flutter build ipa --release --dart-define-from-file=.env`), verificados los metadatos del archive y subido a TestFlight vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
-  - Cambios locales aún sin commit en `app-store-connect-v1` (`PrivacyInfo.xcprivacy`, `project.pbxproj`, `pubspec.yaml` `1.0.0+51`, `AGENTS.md`, `docs/CHECKLIST_APP_STORE_IOS.md`).
+  - Compilado `1.0.0+51` y subido a TestFlight vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
 - **Avances aplicados (`2026-12-20`):**
   - Mejorados botones principales del login (+100% separación, +50% altura, +20% fuente e iconos/imagen) y modal de inicio de sesión con credenciales (+40% tipografía en botones, mayores áreas táctiles y espaciados) en `lib/screens/inicio_sesion_screen.dart`.
   - Robustecida detección de éxito en `lib/screens/crear_cuenta_screen.dart` y bump de versión a `1.0.0+50` en `pubspec.yaml`.
@@ -44,5 +48,6 @@
 - **Pendientes críticos antes de App Store Review (ver detalle en `docs/CHECKLIST_APP_STORE_IOS.md`):**
   1. **Resuelto en backend (`2026-12-28`):** Google Sign-In y Sign in with Apple habilitados en Odoo 19 vía `odoo_firebase_auth` (`POST /atrio/portal/api/auth/firebase`), con `_mostrarLoginApple = true` en Flutter (cumplimiento Apple Guideline 4.8 y 5.1.1(v)). Pendiente confirmar en vivo `POST /register` sin `church_id` obligatorio si aplica.
   2. Probar en vivo en iPhone 11 desde MacBook (llevando `.env` y `ios/Runner/GoogleService-Info.plist` gitignored) los flujos de Google Sign-In y Sign in with Apple (primer ingreso `201`, reingreso `200`, `/me`, refresh/logout y baja de cuenta).
-  3. Compilar y subir nuevo build (`1.0.0+52`) a TestFlight, completar pruebas internas (`church_admin` y módulos core), ejecutar `dart analyze` + `flutter test` 100% en verde y enviar a App Store Review.
+  3. Compilar y subir nuevo build (`1.0.0+53`) a TestFlight, completar pruebas internas (`church_admin`, modal de información del desarrollador y módulos core), ejecutar `dart analyze` + `flutter test` 100% en verde y enviar a App Store Review.
   4. Enviar invitación en App Store Connect (`Usuarios y Acceso`) y TestFlight (`Pruebas Internas`) a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) y descartar en Xcode Organizer los 3 archives erróneos del `2026-12-22` (`2:37`, `2:43` y `3:33 AM`).
+  5. Sanear los 15 fallos preexistentes en la batería completa de `flutter test` (`297/312`: 6 tests en vivo contra Odoo, `android/app/google-services.json`, `sqflite` FFI, timeout de push mock y 6 aserciones heredadas).

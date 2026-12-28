@@ -6,7 +6,7 @@
 
 ## 1. Punto Exacto Donde Quedamos (`2026-12-28`)
 
-- **Rama activa:** `app-store-connect-v1` (integración `firebase_auth` + Odoo 19 lista para probar directo en iPhone 11 desde MacBook).
+- **Rama activa:** `app-store-connect-v1` (integración `firebase_auth` + Odoo 19 sobre base `1.0.0+52`, lista para probar directo en iPhone 11 desde MacBook).
 - **Dispositivo de prueba:** iPhone 11 (`Leningrado`) conectado directo al MacBook (`--dart-define-from-file=.env`).
 
 ### Cambios aplicados en la sesión (`2026-12-28`)
@@ -18,7 +18,16 @@
    - Añadido `firebase_auth: ^6.7.1`, `AtrioApi.loginWithFirebase`, `UserProvider.loginWithFirebase`, `AuthService` (Google/Apple → Firebase + bóveda de nombre Apple + `signOutFirebase`), `InicioSesionScreen` (`_mostrarLoginApple = true`, fallback automático si `404`), `AtrioHttpLogger` con `[REDACTED]`, OAuth iOS alineado a `754578286910` y removida clave Maps hardcodeada en `lib/data/app_config.dart`.
    - **Archivos gitignored que deben copiarse manualmente al MacBook antes de compilar:** `.env` y `ios/Runner/GoogleService-Info.plist`.
 
-### Cambios aplicados en la sesión previa (`2026-12-22`)
+### Cambios aplicados en la sesión previa (`2026-12-27`)
+1. **Sincronización con GitHub (`app-store-connect-v1`):**
+   - Integrado `d03f587` (`feat(perfil): agregar botón y modal de información del desarrollador`) realizado desde la otra computadora, junto a `f6ece1c` (`feat(auth): agregar botón e integración oficial de Sign in with Apple`).
+2. **Limpieza de análisis estático (`lib/servicios/auth_service.dart`):**
+   - Eliminados 2 warnings de null-safety redundante en `credential.authorizationCode`; `dart analyze` en **0 errores / 0 warnings** y suites clave de auth/perfil **24/24 en verde**.
+3. **Compilación y publicación en TestFlight (`1.0.0+52`):**
+   - Compilado `build/ios/archive/Runner.xcarchive` (`265.0MB`) y `build/ios/ipa/atrio.ipa` (`53.3MB`) con `flutter build ipa --release --dart-define-from-file=.env`.
+   - Verificados metadatos (`com.atrio.atrio-app`, `1.0.0 (52)`, Team `6AKZH2M28P`, `ITSAppUsesNonExemptEncryption = false`) y subido a App Store Connect vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
+
+### Cambios aplicados previamente (`2026-12-22`)
 1. **Restauración de Bundle ID y manifiesto de privacidad (`ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/PrivacyInfo.xcprivacy`):**
    - Restaurado `PRODUCT_BUNDLE_IDENTIFIER = "com.atrio.atrio-app"` en `Debug`, `Profile` y `Release` tras detectarse archives previos con `com.precisiontech.dominord` (`2:37` y `2:43 AM`) y `atrio-app-org` (`3:33 AM`).
    - Preservados `DEVELOPMENT_TEAM = 6AKZH2M28P`, `PrivacyInfo.xcprivacy` y soporte exclusivo iPhone (`SUPPORTS_MACCATALYST = NO`, `TARGETED_DEVICE_FAMILY = 1`).
@@ -57,17 +66,17 @@
    - Verificado en vivo en iPhone 11: registro nuevo + solicitud `membership_pending` respondieron `200 OK`.
 
 ### Estado de App Store Connect / TestFlight (`App ID 6849291092`)
-- **Compilación actual en TestFlight:** `1.0.0 (51)` (subida el `22 dic. 2026`, en procesamiento/disponible para `Pruebas Internas`; reemplaza a `1.0.0 (50)`).
+- **Compilación actual en TestFlight:** `1.0.0 (52)` (subida el `27 dic. 2026`, en procesamiento/disponible para `Pruebas Internas`; reemplaza a `1.0.0 (51)`).
 - **Grupo `Pruebas Internas` (4 testers activos/invitados + 1 invitación pendiente):**
   1. Titular de la cuenta (`Administración`)
-  2. Tester interno principal (con `1.0.0 (49)` previa; actualizable a `1.0.0 (51)` vía TestFlight)
+  2. Tester interno principal (con `1.0.0 (49)` previa; actualizable a `1.0.0 (52)` vía TestFlight)
   3. Zayanira Henriquez (`Administración` — invitada en TestFlight `19 dic. 2026`)
   4. Cindy Carolina Jelmert Marte (`Administración` — invitada en TestFlight `19 dic. 2026`)
-  5. **Pendiente mañana:** Enviar invitación en App Store Connect (`Usuarios y Acceso`) y TestFlight (`Pruebas Internas`) a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) — quedó detenida en la pantalla de login/2FA de Apple.
+  5. **Pendiente:** Enviar invitación en App Store Connect (`Usuarios y Acceso`) y TestFlight (`Pruebas Internas`) a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) — quedó detenida en la pantalla de login/2FA de Apple.
 
 ---
 
-## 2. Bloqueos y Pendientes con Backend (Odoo 19) para Mañana
+## 2. Bloqueos y Pendientes con Backend (Odoo 19)
 
 1. **Google Sign-In en iOS (`POST /atrio/portal/api/auth/google`):**
    - En iOS, el SDK de Google Sign-In siempre emite el `id_token` con `aud` igual al Client ID de iOS.
@@ -77,15 +86,14 @@
    - Hacer `church_id` opcional en Odoo 19 (mientras tanto opera el reintento dinámico desde `GET /churches`).
 3. **Cumplimiento Apple Guideline 4.8 (Sign in with Apple):**
    - **Crítico antes de enviar a App Store Review:** Si la app ofrece inicio de sesión con Google en iOS, Apple exige ofrecer también **Sign in with Apple** equivalente.
-   - Antes de enviar a App Store Review, decidir una de dos:
-     - Habilitar el endpoint de Apple en Odoo 19 y activar `_mostrarLoginApple = true`, **o**
-     - Ocultar el botón de Google en iOS (`defaultTargetPlatform != TargetPlatform.iOS`) temporalmente hasta que Apple Sign-In esté listo en backend.
+   - La integración y el botón de **Sign in with Apple** ya están activos en Flutter (`f6ece1c`, `_mostrarLoginApple = true`). Falta validar en vivo el endpoint `POST /atrio/portal/api/auth/apple` en Odoo 19 (o, si backend no estuviera listo al enviar a Apple Review, ocultar Apple y Google en iOS temporalmente).
 
 ---
 
-## 3. Checklist Completo de Pruebas Internas (Sobre `1.0.0 (51)` y Antes de App Store Review)
+## 3. Checklist Completo de Pruebas Internas (Sobre `1.0.0 (52)` y Antes de App Store Review)
 
 ### A. Autenticación y Ciclo de Vida
+- [ ] **Sign in with Apple (`Acceder con Apple ID`):** Probar inicio de sesión en iPhone real y validar respuesta de `POST /auth/apple` en Odoo 19.
 - [ ] **Google Sign-In (usuario existente):** Entra directo a `InicioAtrioScreen` sin pasar por `TradicionCristianaScreen` ni `SeleccionarIglesiaScreen`.
 - [ ] **Google Sign-In (usuario nuevo):** Pasa una única vez por `TradicionCristianaScreen` → `SeleccionarIglesiaScreen` y al reingresar después ya va directo a `InicioAtrioScreen`.
 - [ ] **Registro por correo (`CrearCuentaScreen`):** Crea cuenta sin errores, inicia sesión y navega a `TradicionCristianaScreen` → `SeleccionarIglesiaScreen`.
@@ -106,12 +114,23 @@
 - [ ] **Biblia (texto y audio) y Radio:** Lectura, notas/favoritos en SQLite y reproducción en segundo plano.
 - [ ] **Donaciones (`Guideline 3.2.1(vi)`):** Validar flujo actual sin enlaces externos prohibidos ni bloqueos de UI.
 - [ ] **Notificaciones:** Permisos FCM iOS y Oración Matutina (`DailyPrayerModalSheet`).
+- [ ] **Modal Información del desarrollador (`PerfilScreen` → `Acerca de`):** Verificar visualización y enlaces en iPhone real.
 
 ### D. Calidad Técnica, Pruebas Automatizadas y Cierre de Release
 - [x] Actualizar los 2 tests preexistentes desactualizados:
   - `test/registro_flujo_iglesia_blindaje_test.dart` (test #4: actualizar expectativa de `SeleccionarIglesiaScreen` a `TradicionCristianaScreen`).
   - `test/social_auth_flow_test.dart` (test `PerfilScreen refleja la sesión activa de Google...`: ajustar matcher de `Icons.edit_outlined` que ahora aparece 2 veces).
-- [ ] Verificar en App Store Connect que `1.0.0 (51)` terminó de procesarse y está disponible para `Pruebas Internas`, y eliminar en Xcode Organizer los 3 archives erróneos del `2026-12-22`.
-- [ ] Ejecutar `flutter gen-l10n` (si hubo cambios en `.arb`), `dart analyze` (**0 errores/warnings**) y `flutter test` (**100% verde**).
-- [ ] Hacer commit (Conventional Commits en español) y push en `app-store-connect-v1` (incluyendo `PrivacyInfo.xcprivacy`, `project.pbxproj`, `pubspec.yaml` `1.0.0+51`, `AGENTS.md` y `docs/CHECKLIST_APP_STORE_IOS.md`).
-- [ ] Confirmar validación de `1.0.0 (51)` con los 4 testers internos en TestFlight y enviar a **App Store Review** (con notas de revisión y cuenta demo configuradas en App Store Connect).
+- [x] `dart analyze` (**0 errores/warnings** tras limpieza en `lib/servicios/auth_service.dart`), suites clave de auth/perfil (**24/24 en verde**) y commit/push de `1.0.0+52` en `app-store-connect-v1` (`8b2766c`).
+- [ ] Verificar en App Store Connect que `1.0.0 (52)` terminó de procesarse y está disponible para `Pruebas Internas`, y eliminar en Xcode Organizer los 3 archives erróneos del `2026-12-22`.
+- [ ] Sanear los 15 fallos preexistentes en la batería completa de `flutter test` (`297/312`: 6 tests en vivo contra Odoo, `android/app/google-services.json`, `sqflite` FFI, timeout de push mock y 6 aserciones heredadas).
+- [ ] Confirmar validación de `1.0.0 (52)` con los testers internos en TestFlight y enviar a **App Store Review** (con notas de revisión y cuenta demo configuradas en App Store Connect).
+
+---
+
+## 4. Punto de Retoma para la Próxima Sesión
+
+- **Sincronización inicial (Windows o macOS):** Ejecutar `git pull --ff-only origin app-store-connect-v1` para iniciar sobre el último estado de memoria y la versión `1.0.0+52`.
+- **Validación en TestFlight (`1.0.0 (52)`):** Confirmar con los testers internos el flujo completo (Sign in with Apple, Google Sign-In, modal de información del desarrollador y panel Pastoral).
+- **Backend Odoo 19:** Confirmar que `POST /auth/google` acepta el Client ID de iOS, que `POST /auth/apple` responde correctamente en vivo y que `church_id` en `POST /register` es opcional.
+- **Operación App Store Connect / Xcode:** Enviar invitación pendiente a **Luis Linares** (`llinares809@gmail.com`) y limpiar en Xcode Organizer los 3 archives erróneos del `2026-12-22`.
+- **Siguiente paso de desarrollo:** Con el entorno limpio y TestFlight actualizado, iniciar las nuevas mejoras planeadas en la app.

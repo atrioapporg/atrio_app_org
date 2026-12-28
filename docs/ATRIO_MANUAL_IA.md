@@ -1,6 +1,6 @@
 # Manual Maestro de Arquitectura y Negocio — ATRIO
 
-> **Fuente de verdad portable (Windows / macOS).** Versión de referencia del repo: `atrio` `1.0.0+48` (`pubspec.yaml`), Dart SDK `^3.13.0`, Odoo 19 API `v19.0.4`.
+> **Fuente de verdad portable (Windows / macOS).** Versión de referencia del repo: `atrio` `1.0.0+52` (`pubspec.yaml`), Dart SDK `^3.13.0`, Odoo 19 API `v19.0.4`.
 
 ---
 

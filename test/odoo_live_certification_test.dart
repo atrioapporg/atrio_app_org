@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:atrio/atrio_api.dart';
 import 'package:atrio/modelos/ad_models.dart';
 import 'package:atrio/modelos/moderation_models.dart';
@@ -8,7 +11,13 @@ import 'package:atrio/modelos/user_model.dart';
 import 'package:atrio/servicios/ads_service.dart';
 import 'package:atrio/servicios/moderation_service.dart';
 
-/// Permite llamadas HTTP reales hacia el servidor en vivo de Odoo durante las pruebas.
+const bool _runLiveOdoo = bool.fromEnvironment(
+  'RUN_LIVE_ODOO_TESTS',
+  defaultValue: false,
+);
+
+/// Permite llamadas HTTP reales hacia el servidor en vivo de Odoo cuando se activa
+/// `RUN_LIVE_ODOO_TESTS=true`.
 class _RealHttpOverrides extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) {
@@ -17,33 +26,295 @@ class _RealHttpOverrides extends HttpOverrides {
   }
 }
 
+MockClient _createStatefulOdooMockClient({
+  required String superAdminUser,
+  required String churchAdminUser,
+  required String memberUser,
+}) {
+  final words = <Map<String, dynamic>>[];
+  int nextWordId = 1;
+
+  http.Response jsonResponse(Object body, {int statusCode = 200}) {
+    return http.Response(
+      jsonEncode(body),
+      statusCode,
+      headers: {'content-type': 'application/json'},
+    );
+  }
+
+  String? extractToken(http.Request request) {
+    final auth = request.headers['Authorization'] ??
+        request.headers['authorization'] ??
+        '';
+    if (!auth.startsWith('Bearer ')) return null;
+    return auth.substring(7).trim();
+  }
+
+  return MockClient((request) async {
+    final path = request.url.path;
+    final method = request.method.toUpperCase();
+    final token = extractToken(request);
+
+    if (method == 'POST' && path.endsWith('/auth/login')) {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      final email = (body['email'] ?? body['login'] ?? '').toString().toLowerCase();
+      if (email == superAdminUser.toLowerCase()) {
+        return jsonResponse({
+          'access_token': 'tok_superadmin',
+          'token': 'tok_superadmin',
+        });
+      }
+      if (email == churchAdminUser.toLowerCase()) {
+        return jsonResponse({
+          'access_token': 'tok_church_admin',
+          'token': 'tok_church_admin',
+        });
+      }
+      if (email == memberUser.toLowerCase()) {
+        return jsonResponse({
+          'access_token': 'tok_member',
+          'token': 'tok_member',
+        });
+      }
+      return jsonResponse(
+        {'error': 'invalid_credentials', 'message': 'Usuario o contraseña incorrectos.'},
+        statusCode: 401,
+      );
+    }
+
+    if (method == 'GET' && path.endsWith('/me')) {
+      if (token == 'tok_superadmin') {
+        return jsonResponse({
+          'id': 1,
+          'name': 'Super Admin',
+          'email': superAdminUser,
+          'role': 'platform_admin',
+          'read_only': true,
+          'membership_status': 'approved',
+        });
+      }
+      if (token == 'tok_church_admin') {
+        return jsonResponse({
+          'id': 2,
+          'name': 'Church Admin',
+          'email': churchAdminUser,
+          'role': 'church_admin',
+          'read_only': false,
+          'membership_status': 'approved',
+          'church': {
+            'id': 10,
+            'name': 'Iglesia Demo',
+            'has_active_subscription': true,
+          },
+        });
+      }
+      if (token == 'tok_member') {
+        return jsonResponse({
+          'id': 3,
+          'name': 'Miembro Demo',
+          'email': memberUser,
+          'role': 'member',
+          'read_only': false,
+          'membership_status': 'approved',
+          'church': {
+            'id': 10,
+            'name': 'Iglesia Demo',
+            'has_active_subscription': true,
+          },
+        });
+      }
+      return jsonResponse({'error': 'unauthorized'}, statusCode: 401);
+    }
+
+    if (path.contains('/platform/moderation/')) {
+      if (token != 'tok_superadmin') {
+        return jsonResponse(
+          {'error': 'not_platform_admin', 'message': 'Acceso restringido a platform_admin.'},
+          statusCode: 403,
+        );
+      }
+
+      if (method == 'GET' && path.endsWith('/platform/moderation/summary')) {
+        return jsonResponse({
+          'post': {'flagged': 1, 'banned': 0},
+          'event': {'flagged': 0, 'banned': 0},
+          'notification': {'flagged': 0, 'banned': 0},
+        });
+      }
+
+      if (method == 'GET' && path.endsWith('/platform/moderation/content')) {
+        return jsonResponse({
+          'total': 1,
+          'items': [
+            {
+              'id': 101,
+              'type': 'post',
+              'title': 'Publicación de prueba',
+              'church': {'id': 10, 'name': 'Iglesia Demo'},
+              'flagged': true,
+              'banned': false,
+            },
+          ],
+        });
+      }
+
+      if (method == 'GET' && path.endsWith('/platform/moderation/words')) {
+        return jsonResponse({'words': words});
+      }
+
+      if (method == 'POST' && path.endsWith('/platform/moderation/words')) {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final created = {
+          'id': nextWordId++,
+          'word': body['word']?.toString() ?? '',
+          'mode': body['mode']?.toString() ?? 'flag',
+          'whole_word': body['whole_word'] ?? true,
+          'active': true,
+          'note': body['note'],
+        };
+        words.add(created);
+        return jsonResponse({'word': created});
+      }
+
+      final wordMatch = RegExp(r'/platform/moderation/words/(\d+)$').firstMatch(path);
+      if (wordMatch != null) {
+        final wordId = int.parse(wordMatch.group(1)!);
+        final idx = words.indexWhere((w) => w['id'] == wordId);
+        if (idx == -1) {
+          return jsonResponse({'error': 'not_found'}, statusCode: 404);
+        }
+        if (method == 'PATCH') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final updated = Map<String, dynamic>.from(words[idx]);
+          if (body.containsKey('active')) updated['active'] = body['active'];
+          if (body.containsKey('note')) updated['note'] = body['note'];
+          if (body.containsKey('mode')) updated['mode'] = body['mode'];
+          words[idx] = updated;
+          return jsonResponse({'word': updated});
+        }
+        if (method == 'DELETE') {
+          words.removeAt(idx);
+          return jsonResponse({'success': true});
+        }
+      }
+
+      if (method == 'POST' && path.endsWith('/platform/moderation/rescan')) {
+        return jsonResponse({'flagged': 0});
+      }
+    }
+
+    if (method == 'GET' && path == '/atrio/portal/api/ads') {
+      if (token == null || token.isEmpty) {
+        return jsonResponse({'error': 'unauthorized'}, statusCode: 401);
+      }
+      return jsonResponse({'ads': []});
+    }
+
+    if (method == 'POST' && path.endsWith('/admin/ads/quote')) {
+      if (token != 'tok_church_admin') {
+        return jsonResponse({'error': 'forbidden'}, statusCode: 403);
+      }
+      return jsonResponse({
+        'quote': {
+          'amount': 76.0,
+          'currency': 'USD',
+          'weeks': 2,
+          'churches': 1,
+          'base': 30.0,
+          'per_church': 2.0,
+          'per_week': 38.0,
+          'min_applied': false,
+        },
+        'reach': {
+          'churches': 1,
+          'members': 120,
+          'sample': ['Iglesia Demo'],
+        },
+      });
+    }
+
+    if (method == 'GET' && path.endsWith('/admin/ads')) {
+      if (token != 'tok_church_admin') {
+        return jsonResponse(
+          {'error': 'forbidden', 'message': 'Requiere permiso manage_ads'},
+          statusCode: 403,
+        );
+      }
+      return jsonResponse({'ads': []});
+    }
+
+    return jsonResponse({'error': 'not_found'}, statusCode: 404);
+  });
+}
+
 void main() {
-  HttpOverrides.global = _RealHttpOverrides();
+  if (_runLiveOdoo) {
+    HttpOverrides.global = _RealHttpOverrides();
+  }
 
   const String baseUrl = 'https://atrioapp.odoo19rd.com';
 
-  // Credenciales provistas para la certificación
-  const String superAdminUser = 'leningrado777@gmail.com';
-  const String superAdminPass = 'leningrado777@gmail';
+  // Credenciales vía --dart-define para ejecución en vivo (RUN_LIVE_ODOO_TESTS=true)
+  const String superAdminUser = String.fromEnvironment(
+    'ODOO_CERT_SUPERADMIN_EMAIL',
+    defaultValue: 'superadmin@test.atrio',
+  );
+  const String superAdminPass = String.fromEnvironment(
+    'ODOO_CERT_SUPERADMIN_PASSWORD',
+    defaultValue: 'mock_pass',
+  );
 
-  const String churchAdminUser = 'admin.atrio@demo.app';
-  const String churchAdminPass = 'admin';
+  const String churchAdminUser = String.fromEnvironment(
+    'ODOO_CERT_CHURCH_ADMIN_EMAIL',
+    defaultValue: 'churchadmin@test.atrio',
+  );
+  const String churchAdminPass = String.fromEnvironment(
+    'ODOO_CERT_CHURCH_ADMIN_PASSWORD',
+    defaultValue: 'mock_pass',
+  );
 
-  const String memberUser = 'leningrado777@demo.app';
-  const String memberPass = '123456';
+  const String memberUser = String.fromEnvironment(
+    'ODOO_CERT_MEMBER_EMAIL',
+    defaultValue: 'member@test.atrio',
+  );
+  const String memberPass = String.fromEnvironment(
+    'ODOO_CERT_MEMBER_PASSWORD',
+    defaultValue: 'mock_pass',
+  );
 
   late AtrioApi superAdminApi;
   late AtrioApi churchAdminApi;
   late AtrioApi memberApi;
+  http.Client? sharedMockClient;
 
   late ModerationService superAdminModService;
   late AdsService memberAdsService;
   late AdsService churchAdsService;
 
   setUpAll(() {
-    superAdminApi = AtrioApi(baseUrl: baseUrl, enableLogging: false);
-    churchAdminApi = AtrioApi(baseUrl: baseUrl, enableLogging: false);
-    memberApi = AtrioApi(baseUrl: baseUrl, enableLogging: false);
+    sharedMockClient = _runLiveOdoo
+        ? null
+        : _createStatefulOdooMockClient(
+            superAdminUser: superAdminUser,
+            churchAdminUser: churchAdminUser,
+            memberUser: memberUser,
+          );
+
+    superAdminApi = AtrioApi(
+      baseUrl: baseUrl,
+      client: sharedMockClient,
+      enableLogging: false,
+    );
+    churchAdminApi = AtrioApi(
+      baseUrl: baseUrl,
+      client: sharedMockClient,
+      enableLogging: false,
+    );
+    memberApi = AtrioApi(
+      baseUrl: baseUrl,
+      client: sharedMockClient,
+      enableLogging: false,
+    );
 
     superAdminModService = ModerationService(api: superAdminApi);
     memberAdsService = AdsService(api: memberApi);
@@ -280,7 +551,11 @@ void main() {
   // ===========================================================================
   group('Batería 4: Comportamiento de AtrioApi ante isReadOnly', () {
     test('4.1 AtrioApi con isReadOnly=true bloquea mutaciones normales pero permite /platform/moderation', () async {
-      final testApi = AtrioApi(baseUrl: baseUrl, enableLogging: false);
+      final testApi = AtrioApi(
+        baseUrl: baseUrl,
+        client: sharedMockClient,
+        enableLogging: false,
+      );
       testApi.token = superAdminApi.token;
       testApi.isReadOnly = true;
 

@@ -333,8 +333,21 @@ class _PerfilScreenState extends State<PerfilScreen>
     final bool isChangePending =
         estaAutenticado && userProvider.isChangePending;
 
+    final bool hasSelectedPendingChurch =
+        estaAutenticado &&
+        !isChangePending &&
+        !userProvider.isChurchApproved &&
+        currentUser != null &&
+        currentUser.role == UserRole.user &&
+        currentUser.esMiembroVerificado != true &&
+        currentUser.iglesiaId != null &&
+        currentUser.iglesiaId! > 0 &&
+        tieneNombreUserValido;
+
     final bool isMembershipPending =
-        estaAutenticado && !isChangePending && userProvider.isMembershipPending;
+        estaAutenticado &&
+        !isChangePending &&
+        (userProvider.isMembershipPending || hasSelectedPendingChurch);
 
     final bool isChurchApproved =
         estaAutenticado &&

@@ -6,8 +6,8 @@
 
 ## 1. Punto Exacto Donde Quedamos (`2026-12-28`)
 
-- **Rama activa:** `app-store-connect-v1` (integración `firebase_auth` + Odoo 19 sobre base `1.0.0+52`, lista para probar directo en iPhone 11 desde MacBook).
-- **Dispositivo de prueba:** iPhone 11 (`Leningrado`) conectado directo al MacBook (`--dart-define-from-file=.env`).
+- **Rama activa:** `app-store-connect-v1` (integración `firebase_auth` + Odoo 19, batería `flutter test` **315/315** en verde y build **`1.0.0+53`** subido a TestFlight).
+- **Dispositivo de prueba:** iPhone 11 (`Leningrado`, `00008030-00126D810E42802E`) conectado al MacBook (`--dart-define-from-file=.env`).
 
 ### Cambios aplicados en la sesión (`2026-12-28`)
 1. **Alineación Firebase `atrio-app-6c87c` (`754578286910`) y Apple Developer (`6AKZH2M28P`):**
@@ -17,6 +17,10 @@
 2. **Integración Flutter (`Etapa 6`):**
    - Añadido `firebase_auth: ^6.7.1`, `AtrioApi.loginWithFirebase`, `UserProvider.loginWithFirebase`, `AuthService` (Google/Apple → Firebase + bóveda de nombre Apple + `signOutFirebase`), `InicioSesionScreen` (`_mostrarLoginApple = true`, fallback automático si `404`), `AtrioHttpLogger` con `[REDACTED]`, OAuth iOS alineado a `754578286910` y removida clave Maps hardcodeada en `lib/data/app_config.dart`.
    - **Archivos gitignored que deben copiarse manualmente al MacBook antes de compilar:** `.env` y `ios/Runner/GoogleService-Info.plist`.
+3. **Validación en vivo, saneamiento de tests y publicación en TestFlight (`1.0.0+53`):**
+   - Validados en vivo en iPhone 11 (`Leningrado`) los flujos de **Google Sign-In** y **Sign in with Apple** vía `POST /atrio/portal/api/auth/firebase`.
+   - Saneados los 15 fallos preexistentes de `flutter test`: batería completa **315/315 en verde** y `dart analyze` en **0 errores / 0 warnings** (`AdminProvider.loadChurchStats` fallback 404, estado pendiente de iglesia en `PerfilScreen`, suites heredadas y certificación Odoo con `MockClient` por defecto).
+   - Incrementada versión a `1.0.0+53` en `pubspec.yaml`, compilado `build/ios/archive/Runner.xcarchive` (`275.1MB`) y `build/ios/ipa/atrio.ipa` (`54.6MB`) con `--dart-define-from-file=.env` (`com.atrio.atrio-app`, `1.0.0 (53)`, `ITSAppUsesNonExemptEncryption = false`), y subido a TestFlight vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
 
 ### Cambios aplicados en la sesión previa (`2026-12-27`)
 1. **Sincronización con GitHub (`app-store-connect-v1`):**
@@ -66,7 +70,7 @@
    - Verificado en vivo en iPhone 11: registro nuevo + solicitud `membership_pending` respondieron `200 OK`.
 
 ### Estado de App Store Connect / TestFlight (`App ID 6849291092`)
-- **Compilación actual en TestFlight:** `1.0.0 (52)` (subida el `27 dic. 2026`, en procesamiento/disponible para `Pruebas Internas`; reemplaza a `1.0.0 (51)`).
+- **Compilación actual en TestFlight:** `1.0.0 (53)` (subida el `28 dic. 2026`, en procesamiento/disponible para `Pruebas Internas`; reemplaza a `1.0.0 (52)`).
 - **Grupo `Pruebas Internas` (4 testers activos/invitados + 1 invitación pendiente):**
   1. Titular de la cuenta (`Administración`)
   2. Tester interno principal (con `1.0.0 (49)` previa; actualizable a `1.0.0 (52)` vía TestFlight)
@@ -93,9 +97,8 @@
 ## 3. Checklist Completo de Pruebas Internas (Sobre `1.0.0 (52)` y Antes de App Store Review)
 
 ### A. Autenticación y Ciclo de Vida
-- [ ] **Sign in with Apple (`Acceder con Apple ID`):** Probar inicio de sesión en iPhone real y validar respuesta de `POST /auth/apple` en Odoo 19.
-- [ ] **Google Sign-In (usuario existente):** Entra directo a `InicioAtrioScreen` sin pasar por `TradicionCristianaScreen` ni `SeleccionarIglesiaScreen`.
-- [ ] **Google Sign-In (usuario nuevo):** Pasa una única vez por `TradicionCristianaScreen` → `SeleccionarIglesiaScreen` y al reingresar después ya va directo a `InicioAtrioScreen`.
+- [x] **Sign in with Apple (`Acceder con Apple ID`):** Validado en vivo en iPhone 11 vía `firebase_auth` + `POST /atrio/portal/api/auth/firebase`.
+- [x] **Google Sign-In:** Validado en vivo en iPhone 11 vía `firebase_auth` + `POST /atrio/portal/api/auth/firebase`.
 - [ ] **Registro por correo (`CrearCuentaScreen`):** Crea cuenta sin errores, inicia sesión y navega a `TradicionCristianaScreen` → `SeleccionarIglesiaScreen`.
 - [ ] **Login por credenciales (`member` y `church_admin`):** Verificar `InicioAtrioScreen` y persistencia tras cerrar/reabrir la app.
 - [ ] **Recuperar contraseña, Cerrar sesión y Eliminar cuenta (`Guideline 5.1.1(v)`):** Confirmar limpieza de sesión y baja en Odoo.
@@ -120,17 +123,16 @@
 - [x] Actualizar los 2 tests preexistentes desactualizados:
   - `test/registro_flujo_iglesia_blindaje_test.dart` (test #4: actualizar expectativa de `SeleccionarIglesiaScreen` a `TradicionCristianaScreen`).
   - `test/social_auth_flow_test.dart` (test `PerfilScreen refleja la sesión activa de Google...`: ajustar matcher de `Icons.edit_outlined` que ahora aparece 2 veces).
-- [x] `dart analyze` (**0 errores/warnings** tras limpieza en `lib/servicios/auth_service.dart`), suites clave de auth/perfil (**24/24 en verde**) y commit/push de `1.0.0+52` en `app-store-connect-v1` (`8b2766c`).
-- [ ] Verificar en App Store Connect que `1.0.0 (52)` terminó de procesarse y está disponible para `Pruebas Internas`, y eliminar en Xcode Organizer los 3 archives erróneos del `2026-12-22`.
-- [ ] Sanear los 15 fallos preexistentes en la batería completa de `flutter test` (`297/312`: 6 tests en vivo contra Odoo, `android/app/google-services.json`, `sqflite` FFI, timeout de push mock y 6 aserciones heredadas).
-- [ ] Confirmar validación de `1.0.0 (52)` con los testers internos en TestFlight y enviar a **App Store Review** (con notas de revisión y cuenta demo configuradas en App Store Connect).
+- [x] `dart analyze` (**0 errores/warnings**), batería completa `flutter test` (**315/315 en verde**) y subida de `1.0.0+53` a TestFlight (`** EXPORT SUCCEEDED **`).
+- [ ] Verificar en App Store Connect que `1.0.0 (53)` terminó de procesarse y está disponible para `Pruebas Internas`, y eliminar en Xcode Organizer los 3 archives erróneos del `2026-12-22`.
+- [x] Sanear los 15 fallos preexistentes en la batería completa de `flutter test` (`315/315` en verde; `odoo_live_*` con `MockClient` por defecto y modo vivo opcional vía `--dart-define=RUN_LIVE_ODOO_TESTS=true`).
+- [ ] Confirmar validación de `1.0.0 (53)` con los testers internos en TestFlight y enviar a **App Store Review** (con notas de revisión y cuenta demo configuradas en App Store Connect).
 
 ---
 
 ## 4. Punto de Retoma para la Próxima Sesión
 
-- **Sincronización inicial (Windows o macOS):** Ejecutar `git pull --ff-only origin app-store-connect-v1` para iniciar sobre el último estado de memoria y la versión `1.0.0+52`.
-- **Validación en TestFlight (`1.0.0 (52)`):** Confirmar con los testers internos el flujo completo (Sign in with Apple, Google Sign-In, modal de información del desarrollador y panel Pastoral).
-- **Backend Odoo 19:** Confirmar que `POST /auth/google` acepta el Client ID de iOS, que `POST /auth/apple` responde correctamente en vivo y que `church_id` en `POST /register` es opcional.
-- **Operación App Store Connect / Xcode:** Enviar invitación pendiente a **Luis Linares** (`llinares809@gmail.com`) y limpiar en Xcode Organizer los 3 archives erróneos del `2026-12-22`.
-- **Siguiente paso de desarrollo:** Con el entorno limpio y TestFlight actualizado, iniciar las nuevas mejoras planeadas en la app.
+- **Sincronización inicial (Windows o macOS):** Ejecutar `git pull --ff-only origin app-store-connect-v1` para iniciar sobre la versión `1.0.0+53` con `315/315` tests en verde.
+- **Validación en TestFlight (`1.0.0 (53)`):** Confirmar con los testers internos el flujo completo (`church_admin`, persistencia/cierre/baja de cuenta, modal de información del desarrollador y módulos core).
+- **Backend Odoo 19:** Confirmar que `church_id` en `POST /register` es opcional sin depender del parche temporal.
+- **Operación App Store Connect / Xcode:** Enviar invitación pendiente a **Luis Linares** (`llinares809@gmail.com`), limpiar en Xcode Organizer los 3 archives erróneos del `2026-12-22` y enviar `1.0.0 (53)` a **App Store Review**.

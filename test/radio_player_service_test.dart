@@ -3,6 +3,7 @@ import 'package:atrio/servicios/radio_player_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
+import 'package:sqflite/sqflite.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -10,17 +11,42 @@ void main() {
   const pathProviderChannel = MethodChannel(
     'plugins.flutter.io/path_provider',
   );
+  const sqfliteChannel = MethodChannel('com.tekartik.sqflite');
 
   setUp(() {
+    databaseFactory = databaseFactorySqflitePlugin;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(pathProviderChannel, (call) async {
       return '.';
+    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(sqfliteChannel, (call) async {
+      switch (call.method) {
+        case 'getDatabasesPath':
+          return '.';
+        case 'openDatabase':
+          return 1;
+        case 'query':
+          return <Map<String, Object?>>[];
+        case 'insert':
+          return 1;
+        case 'update':
+        case 'delete':
+          return 0;
+        case 'execute':
+        case 'closeDatabase':
+          return null;
+        default:
+          return null;
+      }
     });
   });
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(pathProviderChannel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(sqfliteChannel, null);
   });
 
   group('RadioPlayerService - Resiliencia y Singleton AudioPlayer', () {

@@ -61,15 +61,24 @@ void main() {
 
   group('Validación Integral de Firebase Cloud Messaging (FCM)', () {
     test('1. Integridad de Archivos de Configuración Nativa', () {
-      // 1.1 google-services.json en Android
-      final googleServicesFile = File('android/app/google-services.json');
-      expect(googleServicesFile.existsSync(), isTrue,
-          reason: 'El archivo android/app/google-services.json debe existir.');
+      // 1.1 Plantilla versionada google-services.json.example (y local si existe)
+      final googleServicesExampleFile =
+          File('android/app/google-services.json.example');
+      expect(googleServicesExampleFile.existsSync(), isTrue,
+          reason: 'El archivo android/app/google-services.json.example debe existir.');
 
-      final jsonContent = jsonDecode(googleServicesFile.readAsStringSync());
-      expect(jsonContent, isA<Map<String, dynamic>>());
-      expect(jsonContent['project_info'], isNotNull);
-      expect(jsonContent['client'], isNotNull);
+      final exampleJson = jsonDecode(googleServicesExampleFile.readAsStringSync());
+      expect(exampleJson, isA<Map<String, dynamic>>());
+      expect(exampleJson['project_info'], isNotNull);
+      expect(exampleJson['client'], isNotNull);
+
+      final googleServicesFile = File('android/app/google-services.json');
+      if (googleServicesFile.existsSync()) {
+        final jsonContent = jsonDecode(googleServicesFile.readAsStringSync());
+        expect(jsonContent, isA<Map<String, dynamic>>());
+        expect(jsonContent['project_info'], isNotNull);
+        expect(jsonContent['client'], isNotNull);
+      }
 
       // 1.2 AndroidManifest.xml con permisos de notificación y canal
       final manifestFile = File('android/app/src/main/AndroidManifest.xml');

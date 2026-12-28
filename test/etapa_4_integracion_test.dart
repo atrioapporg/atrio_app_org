@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:atrio/atrio_api.dart';
+import 'package:atrio/l10n/app_localizations.dart';
 import 'package:atrio/modelos/user_model.dart';
 import 'package:atrio/providers/ajustes_provider.dart';
 import 'package:atrio/providers/iglesia_provider.dart';
@@ -19,6 +20,7 @@ Widget createTestApp({
   IglesiaProvider? iglesiaProvider,
   AjustesProvider? ajustesProvider,
   RouteSettings? initialSettings,
+  bool withLocalization = true,
 }) {
   return MultiProvider(
     providers: [
@@ -31,6 +33,13 @@ Widget createTestApp({
       ),
     ],
     child: MaterialApp(
+      localizationsDelegates: withLocalization
+          ? AppLocalizations.localizationsDelegates
+          : null,
+      supportedLocales: withLocalization
+          ? AppLocalizations.supportedLocales
+          : const <Locale>[Locale('en', 'US')],
+      locale: withLocalization ? const Locale('es') : null,
       home: child,
       routes: {
         SeleccionarIglesiaScreen.routeName: (_) => const SeleccionarIglesiaScreen(),
@@ -72,7 +81,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('Has solicitado cambio de iglesia'),
+        find.textContaining('Tu solicitud para trasladarte'),
         findsNothing,
       );
     });
@@ -103,10 +112,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('Has solicitado cambio de iglesia. Tu solicitud está en revisión por la nueva congregación.'),
+        find.textContaining('Tu solicitud para trasladarte a una nueva congregación está en proceso de revisión por la administración.'),
         findsOneWidget,
       );
       expect(find.byIcon(Icons.swap_horiz_rounded), findsOneWidget);
+      expect(find.text('Cancelar'), findsOneWidget);
     });
 
     testWidgets('CrearCuentaScreen exige mínimo 8 caracteres de contraseña', (tester) async {
@@ -116,6 +126,7 @@ void main() {
         createTestApp(
           child: const CrearCuentaScreen(),
           userProvider: userProvider,
+          withLocalization: false,
         ),
       );
       await tester.pumpAndSettle();

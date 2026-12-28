@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:atrio/atrio_api.dart';
 import 'package:atrio/modelos/user_model.dart';
 import 'package:atrio/providers/user_provider.dart';
@@ -37,6 +38,10 @@ class MockAtrioApi extends AtrioApi {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
 
   group('Etapa 5 - Enrutamiento Inicial, Ciclo de Vida y Notificaciones Push', () {
     test('Resolución de ruta según stage para el arranque inicial', () {

@@ -304,6 +304,17 @@ class _Fake404AtrioApi extends AtrioApi {
   _Fake404AtrioApi() : super(baseUrl: 'https://test.atrioapp.org');
 
   @override
+  Future<Map<String, dynamic>> adminRequests({
+    String? status,
+    String? type,
+    int limit = 20,
+    int offset = 0,
+    int? churchId,
+  }) async {
+    throw AtrioApiException(404, 'not_found', 'Endpoint /admin/requests no encontrado en Odoo');
+  }
+
+  @override
   Future<Map<String, dynamic>> adminPrayerRequests({
     String status = 'pending',
     int limit = 20,
@@ -311,6 +322,14 @@ class _Fake404AtrioApi extends AtrioApi {
     int? churchId,
   }) async {
     throw AtrioApiException(404, 'not_found', 'Endpoint /admin/prayer-requests no encontrado en Odoo');
+  }
+
+  @override
+  Future<Map<String, dynamic>> adminStats({
+    String period = 'month',
+    int? churchId,
+  }) async {
+    throw AtrioApiException(404, 'not_found', 'Endpoint /admin/stats no encontrado en Odoo');
   }
 
   @override

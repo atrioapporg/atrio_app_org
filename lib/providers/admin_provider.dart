@@ -403,8 +403,17 @@ class AdminProvider extends ChangeNotifier {
         rawMetrics: res,
       );
     } on AtrioApiException catch (e) {
-      _errorMessage = _traducirErrorOdoo(e);
-      debugPrint('[AdminProvider] Error al cargar stats: $e');
+      if (e.status == 404 ||
+          e.code == 'not_found' ||
+          e.code == 'endpoint_not_found') {
+        _isAnalyticsWebOnly = true;
+        _analytics ??= AdminAnalyticsModel(period: period);
+        _errorMessage =
+            'Las analíticas avanzadas de la iglesia se consultan actualmente desde el portal web (/atrio/manage).';
+      } else {
+        _errorMessage = _traducirErrorOdoo(e);
+        debugPrint('[AdminProvider] Error al cargar stats: $e');
+      }
     } catch (e) {
       _errorMessage = 'Error al cargar estadísticas: $e';
     } finally {

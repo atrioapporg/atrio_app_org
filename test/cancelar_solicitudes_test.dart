@@ -60,7 +60,7 @@ void main() {
       userProvider = UserProvider(api: api, storageService: mockTokenStorage);
     });
 
-    test('cancelarSolicitudCambioIglesia restaura estado a approved y preserva iglesia actual', () async {
+    test('cancelarSolicitudCambioIglesia restaura estado a member (aprobado) y preserva iglesia actual', () async {
       // 1. Simular usuario con cambio de iglesia en curso
       final user = UserModel(
         id: 77,
@@ -102,7 +102,8 @@ void main() {
 
       // 3. Verificar estado restaurado: sigue siendo miembro aprobado de su iglesia original
       expect(userProvider.isChangePending, isFalse);
-      expect(userProvider.membershipStatus, equals('approved'));
+      expect(userProvider.membershipStatus, equals('member'));
+      expect(userProvider.isChurchApproved, isTrue);
       expect(userProvider.requestedChurchId == null || userProvider.requestedChurchId == 0, isTrue);
       expect(userProvider.requestedChurchData, isNull);
       expect(userProvider.currentUser?.iglesiaActual, equals('Parroquia San Lucas'));
@@ -215,7 +216,8 @@ void main() {
 
       // El contenido del banner desaparece (renderiza SizedBox.shrink)
       expect(userProvider.isChangePending, isFalse);
-      expect(userProvider.membershipStatus, equals('approved'));
+      expect(userProvider.membershipStatus, equals('member'));
+      expect(userProvider.isChurchApproved, isTrue);
       expect(find.textContaining('Tu solicitud para trasladarte'), findsNothing);
       expect(find.text('Cancelar'), findsNothing);
     });

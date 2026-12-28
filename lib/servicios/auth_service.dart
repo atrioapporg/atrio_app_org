@@ -3,8 +3,11 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:atrio/data/app_config.dart';
@@ -57,10 +60,28 @@ class AuthService {
   AuthService._();
   static final AuthService instance = AuthService._();
 
+  static const FlutterSecureStorage _appleNameStorage = FlutterSecureStorage();
+
   static String get _effectiveServerClientId =>
       AppConfig.googleServerClientId.isNotEmpty
           ? AppConfig.googleServerClientId
-          : '641023137906-6m8nt5665cljeeb0ob56q6kbl7ks8cad.apps.googleusercontent.com';
+          : '754578286910-7rdkci1fa7vlk28p3voiqfbdrb7ef86k.apps.googleusercontent.com';
+
+  /// Indica si Firebase Core está inicializado en el dispositivo actual.
+  static bool get isFirebaseAvailable => Firebase.apps.isNotEmpty;
+
+  /// Devuelve un nombre legible del dispositivo (máx. 60 caracteres).
+  static String getPlatformDeviceName() {
+    if (kIsWeb) return 'Flutter Web';
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.iOS:
+        return 'iPhone';
+      case TargetPlatform.android:
+        return 'Android';
+      default:
+        return 'Flutter App';
+    }
+  }
 
   static GoogleSignIn _activeGoogleSignIn = _createPrimaryClient();
 
@@ -205,8 +226,128 @@ class AuthService {
       } catch (e) {
         debugPrint('⚠️ [AuthService] Advertencia en GoogleSignIn.signOut(): $e');
       }
+
+      // 3. Cerrar sesión en Firebase Auth si está disponible
+      await signOutFirebase();
     } catch (e) {
       debugPrint('💥 [AuthService] Error general en revokeGoogleSession(): $e');
+    }
+  }
+
+  /// Cierra la sesión actual de Firebase Auth de forma segura y tolerante a fallos.
+  static Future<void> signOutFirebase() async {
+    if (!isFirebaseAvailable) return;
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (e) {
+      debugPrint('⚠️ [AuthService] Advertencia en FirebaseAuth.signOut(): $e');
+    }
+  }
+
+  /// Persiste en FlutterSecureStorage el nombre completo recibido en el primer login de Apple.
+  static Future<void> cacheAppleDisplayName({
+    String? userIdentifier,
+    String? givenName,
+    String? familyName,
+  }) async {
+    final uid = userIdentifier?.trim() ?? '';
+    final cleanGiven = givenName?.trim() ?? '';
+    final cleanFamily = familyName?.trim() ?? '';
+    if (uid.isEmpty || (cleanGiven.isEmpty && cleanFamily.isEmpty)) return;
+    try {
+      await _appleNameStorage.write(
+        key: 'apple_name_$uid',
+        value: jsonEncode({
+          if (cleanGiven.isNotEmpty) 'givenName': cleanGiven,
+          if (cleanFamily.isNotEmpty) 'familyName': cleanFamily,
+        }),
+      );
+    } catch (e) {
+      debugPrint('⚠️ [AuthService] No se pudo cachear nombre Apple: $e');
+    }
+  }
+
+  /// Resuelve el nombre de Apple priorizando el recibido y recurriendo a la bóveda segura en reintentos.
+  static Future<({String? givenName, String? familyName})>
+      resolveAppleDisplayName(AppleSignInResult result) async {
+    final g = result.givenName?.trim();
+    final f = result.familyName?.trim();
+    if ((g != null && g.isNotEmpty) || (f != null && f.isNotEmpty)) {
+      await cacheAppleDisplayName(
+        userIdentifier: result.userIdentifier,
+        givenName: g,
+        familyName: f,
+      );
+      return (givenName: g, familyName: f);
+    }
+    final uid = result.userIdentifier?.trim() ?? '';
+    if (uid.isNotEmpty) {
+      try {
+        final raw = await _appleNameStorage.read(key: 'apple_name_$uid');
+        if (raw != null && raw.isNotEmpty) {
+          final decoded = jsonDecode(raw) as Map<String, dynamic>;
+          return (
+            givenName: decoded['givenName'] as String?,
+            familyName: decoded['familyName'] as String?,
+          );
+        }
+      } catch (e) {
+        debugPrint('⚠️ [AuthService] No se pudo leer nombre Apple cacheado: $e');
+      }
+    }
+    return (givenName: null, familyName: null);
+  }
+
+  /// Autentica la credencial de Google Sign-In en Firebase Auth y retorna el Firebase ID Token.
+  static Future<String?> signInFirebaseWithGoogle(
+    GoogleSignInResult googleResult,
+  ) async {
+    if (!isFirebaseAvailable) return null;
+    if ((googleResult.idToken == null || googleResult.idToken!.isEmpty) &&
+        (googleResult.accessToken == null || googleResult.accessToken!.isEmpty)) {
+      return null;
+    }
+    try {
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleResult.accessToken,
+        idToken: googleResult.idToken,
+      );
+      final userCred = await FirebaseAuth.instance.signInWithCredential(credential);
+      return await userCred.user?.getIdToken();
+    } catch (e) {
+      debugPrint('⚠️ [AuthService] Error autenticando Google en FirebaseAuth: $e');
+      return null;
+    }
+  }
+
+  /// Autentica la credencial de Sign in with Apple en Firebase Auth y retorna el Firebase ID Token.
+  static Future<String?> signInFirebaseWithApple(
+    AppleSignInResult appleResult,
+  ) async {
+    if (!isFirebaseAvailable) return null;
+    try {
+      final credential = OAuthProvider('apple.com').credential(
+        idToken: appleResult.identityToken,
+        rawNonce: appleResult.rawNonce,
+      );
+      final userCred = await FirebaseAuth.instance.signInWithCredential(credential);
+      final fbUser = userCred.user;
+      if (fbUser != null &&
+          (fbUser.displayName == null || fbUser.displayName!.trim().isEmpty)) {
+        final fullName = [
+          appleResult.givenName ?? '',
+          appleResult.familyName ?? '',
+        ].join(' ').trim();
+        if (fullName.isNotEmpty) {
+          try {
+            await fbUser.updateDisplayName(fullName);
+          } catch (_) {}
+        }
+      }
+      return await fbUser?.getIdToken();
+    } catch (e) {
+      debugPrint('⚠️ [AuthService] Error autenticando Apple en FirebaseAuth: $e');
+      return null;
     }
   }
 
@@ -265,10 +406,11 @@ class AuthService {
       final givenName = credential.givenName?.trim();
       final familyName = credential.familyName?.trim();
 
+      final String authCode = credential.authorizationCode;
       debugPrint(
         '🍎 [AuthService] Credencial Apple recibida -> '
         'hasIdentityToken: ${identityToken != null && identityToken.isNotEmpty}, '
-        'hasAuthCode: ${credential.authorizationCode != null && credential.authorizationCode!.isNotEmpty}, '
+        'hasAuthCode: ${authCode.isNotEmpty}, '
         'hasEmail: ${credential.email != null && credential.email!.isNotEmpty}, '
         'hasName: ${(givenName != null && givenName.isNotEmpty) || (familyName != null && familyName.isNotEmpty)}',
       );

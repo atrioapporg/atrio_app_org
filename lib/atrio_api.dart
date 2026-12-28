@@ -154,6 +154,8 @@ class AtrioApi {
   /// Determina si una ruta corresponde a un endpoint público de autenticación que no usa Bearer token.
   bool _isPublicAuthEndpoint(String path) {
     return path == '/auth/login' ||
+        path == '/auth/firebase' ||
+        path == '/api/v1/auth/firebase' ||
         path == '/auth/google' ||
         path == '/auth/apple' ||
         path == '/auth/refresh' ||
@@ -269,6 +271,8 @@ class AtrioApi {
   }) {
     final isPublicAuth =
         path == '/auth/login' ||
+        path == '/auth/firebase' ||
+        path == '/api/v1/auth/firebase' ||
         path == '/auth/google' ||
         path == '/auth/apple' ||
         path == '/auth/refresh' ||
@@ -606,6 +610,71 @@ class AtrioApi {
       'POST',
       '/auth/login',
       body: {'login': login, 'password': password, 'device_name': deviceName},
+      retryAuth: false,
+    );
+
+    token = (data['access_token'] ?? data['token']) as String?;
+    refreshToken = data['refresh_token'] as String?;
+    if (token != null && token!.isNotEmpty) {
+      tokenExpiresAt = _extractTokenExpiry(data, token);
+      _sessionExpiredNotified = false;
+    }
+
+    if (storageService != null && token != null && refreshToken != null) {
+      await storageService!.saveTokens(
+        accessToken: token!,
+        refreshToken: refreshToken!,
+        expiresAt: tokenExpiresAt,
+      );
+    }
+
+    return data;
+  }
+
+  /// Inicia sesión o registra al usuario mediante Firebase Auth (`POST /atrio/portal/api/auth/firebase`).
+  /// Envía el `id_token` emitido por Firebase Authentication (Google o Apple) y persiste
+  /// el par `(access_token, refresh_token)` devuelto por Odoo 19 en `flutter_secure_storage`.
+  Future<Map<String, dynamic>> loginWithFirebase({
+    required String idToken,
+    String deviceName = 'Flutter App',
+    String? givenName,
+    String? familyName,
+    String? appleAuthorizationCode,
+  }) async {
+    final parsedBase = Uri.tryParse(baseUrl);
+    final isLocalHost = parsedBase != null &&
+        (parsedBase.host == 'localhost' || parsedBase.host == '127.0.0.1');
+    if (parsedBase == null || (parsedBase.scheme != 'https' && !isLocalHost)) {
+      throw AtrioApiException(
+        400,
+        'invalid_base_url',
+        'Se requiere HTTPS para autenticar con Firebase.',
+      );
+    }
+
+    final trimmedDevice = deviceName.trim();
+    final effectiveDeviceName = trimmedDevice.isEmpty
+        ? 'Flutter App'
+        : (trimmedDevice.length > 60
+            ? trimmedDevice.substring(0, 60)
+            : trimmedDevice);
+
+    final body = <String, dynamic>{
+      'id_token': idToken,
+      'device_name': effectiveDeviceName,
+      if (givenName != null && givenName.trim().isNotEmpty)
+        'given_name': givenName.trim(),
+      if (familyName != null && familyName.trim().isNotEmpty)
+        'family_name': familyName.trim(),
+      if (appleAuthorizationCode != null &&
+          appleAuthorizationCode.trim().isNotEmpty)
+        'apple_authorization_code': appleAuthorizationCode.trim(),
+    };
+
+    final data = await _send(
+      'POST',
+      AppConfig.odooFirebaseAuthEndpoint,
+      body: body,
       retryAuth: false,
     );
 

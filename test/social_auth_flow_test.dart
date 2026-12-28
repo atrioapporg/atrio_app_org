@@ -787,4 +787,159 @@ void main() {
       );
     });
   });
+
+  group('Flujo Unificado Firebase Auth -> POST /atrio/portal/api/auth/firebase', () {
+    test('AtrioApi.loginWithFirebase envía POST /atrio/portal/api/auth/firebase sin Authorization y persiste tokens (200/201)', () async {
+      final mockStorage = MockTokenStorageService();
+      Uri? capturedUri;
+      Map<String, String>? capturedHeaders;
+      Map<String, dynamic>? capturedBody;
+
+      final mockClient = MockClient((request) async {
+        capturedUri = request.url;
+        capturedHeaders = request.headers;
+        capturedBody = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({
+            'created': true,
+            'needs_profile_name': false,
+            'token': 'odoo_fb_access_201',
+            'access_token': 'odoo_fb_access_201',
+            'refresh_token': 'odoo_fb_refresh_201',
+            'expires_in': 1800,
+            'user': {
+              'id': 88,
+              'name': 'Ana Firebase',
+              'email': 'ana@example.com',
+              'role': 'user',
+            },
+          }),
+          201,
+        );
+      });
+
+      final api = AtrioApi(
+        baseUrl: 'https://test.atrioapp.org',
+        token: 'stale_token_should_not_be_sent',
+        client: mockClient,
+        storageService: mockStorage,
+      );
+
+      final result = await api.loginWithFirebase(
+        idToken: 'firebase_id_token_xyz',
+        deviceName: 'iPhone',
+        givenName: 'Ana',
+        familyName: 'Firebase',
+        appleAuthorizationCode: 'apple_auth_code_123',
+      );
+
+      expect(capturedUri.toString(), 'https://test.atrioapp.org/atrio/portal/api/auth/firebase');
+      expect(capturedHeaders?.containsKey('Authorization'), isFalse);
+      expect(capturedBody?['id_token'], 'firebase_id_token_xyz');
+      expect(capturedBody?['device_name'], 'iPhone');
+      expect(capturedBody?['given_name'], 'Ana');
+      expect(capturedBody?['family_name'], 'Firebase');
+      expect(capturedBody?['apple_authorization_code'], 'apple_auth_code_123');
+      expect(result['created'], isTrue);
+      expect(api.token, 'odoo_fb_access_201');
+      expect(await mockStorage.getAccessToken(), 'odoo_fb_access_201');
+      expect(await mockStorage.getRefreshToken(), 'odoo_fb_refresh_201');
+    });
+
+    test('UserProvider.loginWithFirebase hidrata /me conservando created y traduce códigos de error', () async {
+      final mockStorage = MockTokenStorageService();
+      final mockClient = MockClient((request) async {
+        if (request.url.path.endsWith('/auth/firebase')) {
+          return http.Response(
+            jsonEncode({
+              'created': true,
+              'needs_profile_name': false,
+              'access_token': 'fb_access_hydrated',
+              'refresh_token': 'fb_refresh_hydrated',
+              'user': {'id': 91, 'name': 'Mateo', 'email': 'mateo@example.com'},
+            }),
+            201,
+          );
+        }
+        if (request.url.path.endsWith('/me')) {
+          return http.Response(
+            jsonEncode({
+              'id': 91,
+              'name': 'Mateo',
+              'email': 'mateo@example.com',
+              'role': 'member',
+              'membership_status': 'approved',
+              'church': {'id': 21, 'name': 'Iglesia Central'},
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 404);
+      });
+
+      final api = AtrioApi(
+        baseUrl: 'https://test.atrioapp.org',
+        client: mockClient,
+        storageService: mockStorage,
+      );
+      final provider = UserProvider(api: api, storageService: mockStorage);
+
+      final res = await provider.loginWithFirebase(
+        idToken: 'firebase_id_token_ok',
+        provider: 'apple',
+        deviceName: 'iPhone',
+      );
+
+      expect(res, isNotNull);
+      expect(res!['created'], isTrue);
+      expect(provider.isAuthenticated, isTrue);
+      expect(provider.currentUser?.iglesiaId, 21);
+
+      Future<String?> runError(int status, String code) async {
+        final errStorage = MockTokenStorageService();
+        final errClient = MockClient((request) async {
+          return http.Response(
+            jsonEncode({'error': 'Error', 'code': code}),
+            status,
+          );
+        });
+        final errApi = AtrioApi(
+          baseUrl: 'https://test.atrioapp.org',
+          client: errClient,
+          storageService: errStorage,
+        );
+        final errProvider = UserProvider(api: errApi, storageService: errStorage);
+        final r = await errProvider.loginWithFirebase(idToken: 'tok');
+        expect(r, isNull);
+        return errProvider.errorMessage;
+      }
+
+      expect(await runError(401, 'invalid_firebase_token'), contains('verificación expiró'));
+      expect(await runError(403, 'email_unverified'), contains('correo electrónico verificado'));
+      expect(await runError(409, 'account_exists'), contains('cuenta registrada'));
+      expect(await runError(503, 'firebase_disabled'), contains('desactivado'));
+
+      // rethrowNotFound=true relanza 404 para permitir fallback limpio
+      final notFoundStorage = MockTokenStorageService();
+      final notFoundClient = MockClient((request) async {
+        return http.Response(jsonEncode({'error': 'Not found'}), 404);
+      });
+      final notFoundApi = AtrioApi(
+        baseUrl: 'https://test.atrioapp.org',
+        client: notFoundClient,
+        storageService: notFoundStorage,
+      );
+      final notFoundProvider = UserProvider(
+        api: notFoundApi,
+        storageService: notFoundStorage,
+      );
+      await expectLater(
+        () => notFoundProvider.loginWithFirebase(
+          idToken: 'tok',
+          rethrowNotFound: true,
+        ),
+        throwsA(isA<AtrioApiException>()),
+      );
+    });
+  });
 }

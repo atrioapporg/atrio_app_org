@@ -1494,6 +1494,137 @@ class UserProvider extends ChangeNotifier {
     }
   }
 
+  /// Inicia sesión o registra al usuario mediante Firebase Auth (`POST /atrio/portal/api/auth/firebase`).
+  /// Funciona tanto para Google Sign-In como para Sign in with Apple usando el `id_token` de Firebase.
+  Future<Map<String, dynamic>?> loginWithFirebase({
+    required String idToken,
+    String provider = 'firebase',
+    String deviceName = 'Flutter App',
+    String? givenName,
+    String? familyName,
+    String? appleAuthorizationCode,
+    bool rethrowNotFound = false,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final data = await _api.loginWithFirebase(
+        idToken: idToken,
+        deviceName: deviceName,
+        givenName: givenName,
+        familyName: familyName,
+        appleAuthorizationCode: appleAuthorizationCode,
+      );
+
+      Map<String, dynamic> effectiveData = Map<String, dynamic>.from(data);
+      if (_api.isAuthenticated) {
+        try {
+          final meData = await _api.me();
+          if (meData.isNotEmpty) {
+            effectiveData = <String, dynamic>{
+              ...data,
+              ...meData,
+              if (data.containsKey('created')) 'created': data['created'],
+              if (data.containsKey('needs_profile_name'))
+                'needs_profile_name': data['needs_profile_name'],
+            };
+          }
+        } catch (meError) {
+          debugPrint(
+            '⚠️ [UserProvider] No se pudo hidratar /me tras loginWithFirebase: $meError',
+          );
+        }
+      }
+
+      ChurchQrManager.clearCache();
+      _rawMeData = effectiveData;
+      _currentUser = UserModel.fromOdooJson(effectiveData);
+      _api.defaultChurchId = _currentUser?.iglesiaId;
+      _api.isReadOnly = _currentUser?.isReadOnly ?? false;
+      await _persistCurrentUserLocally();
+
+      if (!(_currentUser?.hasSelectedOrLinkedChurch ?? false)) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.remove('iglesia_guardada');
+          await AtrioDatabaseHelper.instance.guardarIglesiaNombre(
+            'Sin iglesia seleccionada',
+          );
+        } catch (e) {
+          debugPrint(
+            '[UserProvider] Advertencia limpiando iglesia previa residual: $e',
+          );
+        }
+      }
+
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('isLoggedIn', true);
+        await prefs.setString('user_email', _currentUser!.email);
+        await prefs.setString('user_name', _currentUser!.nombre);
+        await prefs.setString('userEmail', _currentUser!.email);
+        await prefs.setString('userName', _currentUser!.nombre);
+        await prefs.setString('auth_provider', provider);
+      } catch (e) {
+        debugPrint(
+          '[UserProvider] Advertencia guardando en SharedPreferences: $e',
+        );
+      }
+
+      try {
+        await AtrioDatabaseHelper.instance.guardarUsuario(<String, dynamic>{
+          'nombre': _currentUser!.nombre,
+          'email': _currentUser!.email,
+          'celular': _currentUser!.telefono ?? '',
+          'iglesia_nombre': _currentUser!.iglesiaActual,
+          'creado_en': DateTime.now().toIso8601String(),
+        });
+      } catch (e) {
+        debugPrint('[UserProvider] Advertencia guardando en SQLite: $e');
+      }
+
+      try {
+        await DeviceNotificationService.instance.registerDeviceWithBackend(
+          _api,
+        );
+      } catch (e) {
+        debugPrint(
+          '[UserProvider] Error no bloqueante al registrar dispositivo: $e',
+        );
+      }
+
+      _isLoading = false;
+      notifyListeners();
+      return effectiveData;
+    } on AtrioApiException catch (e) {
+      if (rethrowNotFound && e.status == 404) {
+        _isLoading = false;
+        notifyListeners();
+        rethrow;
+      }
+      _errorMessage = _traducirErrorOdoo(e);
+      _isLoading = false;
+      notifyListeners();
+      return null;
+    } catch (e) {
+      debugPrint('[UserProvider] Error no controlado en loginWithFirebase: $e');
+      if (e.toString().contains('SocketException') ||
+          e.toString().contains('ClientException') ||
+          e.toString().contains('TimeoutException')) {
+        _errorMessage =
+            'Error de conexión con el servidor. Verifica tu conexión a internet.';
+      } else {
+        _errorMessage =
+            'Error al iniciar sesión con Firebase. Intenta nuevamente.';
+      }
+      _isLoading = false;
+      notifyListeners();
+      return null;
+    }
+  }
+
   /// Inicia sesión o registra usuario mediante Sign in with Apple oficial (POST /auth/apple).
   /// Guarda tokens en almacenamiento seguro y puebla UserModel y rawMeData.
   /// Devuelve el payload completo (incluye data['created'] == true si es usuario nuevo) o null si falla.
@@ -1712,8 +1843,9 @@ class UserProvider extends ChangeNotifier {
       debugPrint('[UserProvider] Error al revocar token en servidor: $e');
       await _api.logoutLocal();
     } finally {
-      // Revocar sesión de Google para evitar autorelogueo en logout
+      // Revocar sesión de Google y Firebase para evitar autorelogueo en logout
       await AuthService.revokeGoogleSession();
+      await AuthService.signOutFirebase();
 
       ChurchQrManager.clearCache();
       _rawMeData = null;
@@ -1879,8 +2011,9 @@ class UserProvider extends ChangeNotifier {
         }
       }
 
-      // ETAPA 2: Revocación de Sesión OAuth (Google Sign-In)
+      // ETAPA 2: Revocación de Sesión OAuth (Google Sign-In + Firebase)
       await AuthService.revokeGoogleSession();
+      await AuthService.signOutFirebase();
 
       // ETAPA 1: Limpieza Exhaustiva de Almacenamiento Local
       // 1. FlutterSecureStorage
@@ -2028,6 +2161,10 @@ class UserProvider extends ChangeNotifier {
 
   /// Traduce los códigos de error estándar de Odoo a mensajes claros y amigables.
   String _traducirErrorOdoo(AtrioApiException e) {
+    if (e.code == 'invalid_firebase_token' ||
+        e.code == 'revoked_firebase_token') {
+      return 'Tu sesión de verificación expiró o fue revocada. Inicia sesión nuevamente.';
+    }
     if (e.code == 'invalid_apple_token') {
       return 'El token de Apple no es válido o ha expirado. Por favor reintenta.';
     }
@@ -2061,7 +2198,12 @@ class UserProvider extends ChangeNotifier {
       case 'account_exists':
         return 'Ya tienes una cuenta registrada con este correo. Ingresa con tu contraseña.';
       case 'email_not_verified':
+      case 'email_unverified':
         return 'Tu cuenta de Google no tiene el correo electrónico verificado.';
+      case 'firebase_disabled':
+        return 'El inicio de sesión social está temporalmente desactivado.';
+      case 'firebase_unavailable':
+        return 'No fue posible validar la identidad en este momento. Intenta nuevamente.';
       case 'invalid_google_token':
         return 'El token de Google no es válido o ha expirado. Por favor reintenta.';
       case 'signup_disabled':

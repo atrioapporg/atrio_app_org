@@ -1548,6 +1548,107 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
         return;
       }
 
+      // 1. Flujo principal vía Firebase Auth -> POST /atrio/portal/api/auth/firebase
+      final String? firebaseIdToken =
+          await AuthService.signInFirebaseWithGoogle(googleResult);
+      if (!mounted) return;
+
+      if (firebaseIdToken != null && firebaseIdToken.isNotEmpty) {
+        try {
+          final fbRes = await userProvider.loginWithFirebase(
+            idToken: firebaseIdToken,
+            provider: 'google',
+            deviceName: AuthService.getPlatformDeviceName(),
+            rethrowNotFound: true,
+          );
+          if (!mounted) return;
+
+          if (fbRes == null) {
+            await AuthService.revokeGoogleSession();
+            if (!mounted) return;
+            _mostrarMensajeError(
+              userProvider.errorMessage ??
+                  (l10n?.errorGoogleGenerico ??
+                      'No se pudo completar el inicio de sesión con Google.'),
+            );
+            return;
+          }
+
+          final iglesiaProvider = context.read<IglesiaProvider>();
+          final user = userProvider.currentUser;
+          if (user != null) {
+            await iglesiaProvider.syncWithUser(
+              user,
+              isAuthenticated: userProvider.hasSelectedOrLinkedChurch,
+            );
+          }
+          if (!mounted) return;
+
+          final bool created = fbRes['created'] == true;
+          final String nombreUsuario =
+              userProvider.currentUser?.nombre.isNotEmpty == true
+                  ? userProvider.currentUser!.nombre
+                  : nombre;
+
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      created
+                          ? (l10n?.bienvenidoAtrioUsuario(nombreUsuario) ??
+                              '¡Bienvenido a ATRIO, $nombreUsuario!')
+                          : (l10n?.bienvenidoDeNuevoUsuario(nombreUsuario) ??
+                              '¡Bienvenido de nuevo, $nombreUsuario!'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+              backgroundColor: verdeExito,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              margin: const EdgeInsets.all(16),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+
+          if (created && !userProvider.hasSelectedOrLinkedChurch) {
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              TradicionCristianaScreen.routeName,
+              (route) => false,
+            );
+            return;
+          }
+
+          await _redirigirUsuarioPostLogin(esUsuarioExistente: !created);
+          return;
+        } on AtrioApiException catch (apiEx) {
+          if (apiEx.status != 404) {
+            await AuthService.revokeGoogleSession();
+            if (!mounted) return;
+            _mostrarMensajeError(
+              userProvider.errorMessage ?? apiEx.message,
+            );
+            return;
+          }
+          debugPrint(
+            '⚠️ [Auth] /auth/firebase devolvió 404; usando ruta de respaldo Google.',
+          );
+        }
+      }
+
       // Flujo Oficial Odoo 19: POST /auth/google (cuando idToken está disponible)
       try {
         final res = await userProvider.loginWithGoogle(idToken: idToken);
@@ -1779,18 +1880,62 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
       }
 
       final userProvider = context.read<UserProvider>();
-      final res = await userProvider.loginWithApple(
-        identityToken: appleResult.identityToken,
-        rawNonce: appleResult.rawNonce,
-        authorizationCode: appleResult.authorizationCode,
-        givenName: appleResult.givenName,
-        familyName: appleResult.familyName,
-        deviceName: AuthService.getAppleDeviceName(),
+      final resolvedAppleNames = await AuthService.resolveAppleDisplayName(
+        appleResult,
       );
+      if (!mounted) return;
+
+      Map<String, dynamic>? res;
+      final String? firebaseIdToken =
+          await AuthService.signInFirebaseWithApple(appleResult);
+      if (!mounted) return;
+
+      bool usedFirebaseFlow = false;
+      if (firebaseIdToken != null && firebaseIdToken.isNotEmpty) {
+        try {
+          res = await userProvider.loginWithFirebase(
+            idToken: firebaseIdToken,
+            provider: 'apple',
+            givenName: resolvedAppleNames.givenName,
+            familyName: resolvedAppleNames.familyName,
+            appleAuthorizationCode: appleResult.authorizationCode,
+            deviceName: AuthService.getAppleDeviceName(),
+            rethrowNotFound: true,
+          );
+          usedFirebaseFlow = true;
+        } on AtrioApiException catch (apiEx) {
+          if (apiEx.status != 404) {
+            await AuthService.signOutFirebase();
+            if (!mounted) return;
+            _mostrarMensajeError(
+              userProvider.errorMessage ?? apiEx.message,
+            );
+            return;
+          }
+          debugPrint(
+            '⚠️ [Auth] /auth/firebase devolvió 404 para Apple; usando ruta directa /auth/apple.',
+          );
+        }
+      }
+
+      if (!usedFirebaseFlow) {
+        res = await userProvider.loginWithApple(
+          identityToken: appleResult.identityToken,
+          rawNonce: appleResult.rawNonce,
+          authorizationCode: appleResult.authorizationCode,
+          givenName: resolvedAppleNames.givenName,
+          familyName: resolvedAppleNames.familyName,
+          deviceName: AuthService.getAppleDeviceName(),
+        );
+      }
 
       if (!mounted) return;
 
       if (res == null) {
+        if (usedFirebaseFlow) {
+          await AuthService.signOutFirebase();
+          if (!mounted) return;
+        }
         _mostrarMensajeError(
           userProvider.errorMessage ??
               (l10n?.errorAppleGenerico ??

@@ -20,6 +20,8 @@ class AppConfig {
     defaultValue: '/api/v1/auth/social_login',
   );
 
+  static const String odooFirebaseAuthEndpoint = '/auth/firebase';
+
   static const String odooDeleteAccountEndpoint = String.fromEnvironment(
     'ODOO_DELETE_ACCOUNT_ENDPOINT',
     defaultValue: '/auth/delete_account',
@@ -41,7 +43,7 @@ class AppConfig {
         !fromEnv.contains('TU_GOOGLE')) {
       return fromEnv;
     }
-    return '641023137906-6m8nt5665cljeeb0ob56q6kbl7ks8cad.apps.googleusercontent.com';
+    return '754578286910-7rdkci1fa7vlk28p3voiqfbdrb7ef86k.apps.googleusercontent.com';
   }
 
   static const String appleServiceId = String.fromEnvironment(
@@ -49,18 +51,10 @@ class AppConfig {
     defaultValue: 'org.atrio.app.signin',
   );
 
-  static String get googleMapsApiKey {
-    const fromEnv = String.fromEnvironment('GOOGLE_MAPS_API_KEY');
-    if (fromEnv.isNotEmpty) return fromEnv;
-    // Fallback para depuración local (fragmentado para evitar alertas estáticas en repositorios)
-    try {
-      const p1 = 'AIzaSyDgTyZuWIk';
-      const p2 = '6z8cG6ILa7CJCmg4MDHSt6x0';
-      return '$p1$p2';
-    } catch (_) {
-      return '';
-    }
-  }
+  static String get googleMapsApiKey => const String.fromEnvironment(
+    'GOOGLE_MAPS_API_KEY',
+    defaultValue: '',
+  );
 
   static const String appEnvironment = String.fromEnvironment(
     'APP_ENVIRONMENT',

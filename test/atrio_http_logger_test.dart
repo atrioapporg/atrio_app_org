@@ -119,5 +119,47 @@ void main() {
         debugPrint = originalDebugPrint;
       }
     });
+
+    test('Ofusca tokens y secretos sensibles en payloads JSON como [REDACTED]', () {
+      final logs = <String>[];
+      final originalDebugPrint = debugPrint;
+      debugPrint = (String? message, {int? wrapWidth}) {
+        if (message != null) logs.add(message);
+      };
+
+      try {
+        AtrioHttpLogger.logRequest(
+          method: 'POST',
+          uri: Uri.parse('https://test.atrioapp.org/atrio/portal/api/auth/firebase'),
+          headers: const {'Content-Type': 'application/json'},
+          body: const {
+            'id_token': 'firebase_jwt_secret_123',
+            'password': 'super_secret_password',
+            'device_name': 'iPhone',
+          },
+        );
+        AtrioHttpLogger.logResponse(
+          method: 'POST',
+          uri: Uri.parse('https://test.atrioapp.org/atrio/portal/api/auth/firebase'),
+          statusCode: 200,
+          duration: const Duration(milliseconds: 80),
+          data: const {
+            'access_token': 'odoo_access_secret_456',
+            'refresh_token': 'odoo_refresh_secret_789',
+            'created': false,
+          },
+        );
+
+        final combined = logs.join('\n');
+        expect(combined, isNot(contains('firebase_jwt_secret_123')));
+        expect(combined, isNot(contains('super_secret_password')));
+        expect(combined, isNot(contains('odoo_access_secret_456')));
+        expect(combined, isNot(contains('odoo_refresh_secret_789')));
+        expect(combined, contains('[REDACTED]'));
+        expect(combined, contains('"device_name": "iPhone"'));
+      } finally {
+        debugPrint = originalDebugPrint;
+      }
+    });
   });
 }

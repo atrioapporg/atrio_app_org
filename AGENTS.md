@@ -23,6 +23,11 @@
 
 ## Estado Actual de Publicación iOS (`app-store-connect-v1`)
 - **Identificadores App Store Connect:** Bundle ID `com.atrio.atrio-app` · Team ID `6AKZH2M28P` · App ID `6849291092` · Build TestFlight actual `1.0.0+51` (subido `2026-12-22`, en procesamiento; `Pruebas Internas`: 4 testers activos/invitados + 1 invitación pendiente).
+- **Avances aplicados (`2026-12-28`):**
+  - Alineado proyecto Firebase `atrio-app-6c87c` (`754578286910`): iOS `com.atrio.atrio-app` (`1:754578286910:ios:2d35dda5a9974cc615646f`, App Store ID `6849291092`), Android `com.atrio.atrio_app` (SHA-1 debug/release y SHA-256 registrados) y Web `Atrio Web Portal` (`1:754578286910:web:ff65d020ae818ae315646f`, dominio autorizado `atrioapp.odoo19rd.com`).
+  - Llave Sign in with Apple `.p8` (`Key ID: A69V43CRC8`, Team `6AKZH2M28P`) y Service Account de `atrio-app-6c87c` configurados en Odoo 19 (`odoo_firebase_auth` `19.0.2.0.0`).
+  - Verificación en vivo contra `https://atrioapp.odoo19rd.com`: `GET /api/v1/auth/providers` (`200`), `POST /atrio/portal/api/auth/firebase` (`400`/`401` stateless) y `/web/login` (`200` con botones `Continuar con Google` y `Continuar con Apple`, 0 errores en consola).
+  - Etapa 6 Flutter completada: `firebase_auth: ^6.7.1`, `AtrioApi.loginWithFirebase`, `UserProvider.loginWithFirebase`, `AuthService` (Google/Apple → Firebase + bóveda de nombre Apple + `signOutFirebase`), `InicioSesionScreen` (`_mostrarLoginApple = true`, fallback automático si `404`), `AtrioHttpLogger` con `[REDACTED]`, OAuth iOS/Android alineado a `754578286910` y removida clave Maps hardcodeada en `lib/data/app_config.dart`.
 - **Avances aplicados (`2026-12-22`):**
   - Restaurado `PRODUCT_BUNDLE_IDENTIFIER = "com.atrio.atrio-app"` en `ios/Runner.xcodeproj/project.pbxproj` (`Debug`/`Profile`/`Release`) tras archives erróneos (`com.precisiontech.dominord` / `atrio-app-org`), preservando `DEVELOPMENT_TEAM = 6AKZH2M28P`, `ios/Runner/PrivacyInfo.xcprivacy` y configuración solo-iPhone.
   - Compilado `1.0.0+51` (`flutter build ipa --release --dart-define-from-file=.env`), verificados los metadatos del archive y subido a TestFlight vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
@@ -37,7 +42,7 @@
   - Parche temporal auto-retirable en `UserProvider.register`: resuelve `church_id` dinámicamente desde `GET /churches` (`id: 21`) si Odoo devuelve `400 missing_fields`.
   - Botón Sign in with Apple oculto temporalmente (`_mostrarLoginApple = false`).
 - **Pendientes críticos antes de App Store Review (ver detalle en `docs/CHECKLIST_APP_STORE_IOS.md`):**
-  1. Backend Odoo 19: aceptar audiencia iOS `641023137906-e55tpfogtu7728fnlunjlkrprgr2doo1.apps.googleusercontent.com` en `POST /auth/google` y hacer `church_id` opcional en `POST /register`.
-  2. Cumplimiento Apple Guideline 4.8: antes de enviar a revisión, habilitar Sign in with Apple en Odoo 19 (`_mostrarLoginApple = true`) o deshabilitar Google en iOS.
-  3. Completar pruebas internas en TestFlight sobre `1.0.0 (51)` (autenticación, panel **Administración Pastoral** `church_admin` y módulos core), ejecutar `dart analyze` + `flutter test` 100% en verde y hacer commit + push en `app-store-connect-v1`.
+  1. **Resuelto en backend (`2026-12-28`):** Google Sign-In y Sign in with Apple habilitados en Odoo 19 vía `odoo_firebase_auth` (`POST /atrio/portal/api/auth/firebase`), con `_mostrarLoginApple = true` en Flutter (cumplimiento Apple Guideline 4.8 y 5.1.1(v)). Pendiente confirmar en vivo `POST /register` sin `church_id` obligatorio si aplica.
+  2. Probar en vivo en iPhone 11 desde MacBook (llevando `.env` y `ios/Runner/GoogleService-Info.plist` gitignored) los flujos de Google Sign-In y Sign in with Apple (primer ingreso `201`, reingreso `200`, `/me`, refresh/logout y baja de cuenta).
+  3. Compilar y subir nuevo build (`1.0.0+52`) a TestFlight, completar pruebas internas (`church_admin` y módulos core), ejecutar `dart analyze` + `flutter test` 100% en verde y enviar a App Store Review.
   4. Enviar invitación en App Store Connect (`Usuarios y Acceso`) y TestFlight (`Pruebas Internas`) a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) y descartar en Xcode Organizer los 3 archives erróneos del `2026-12-22` (`2:37`, `2:43` y `3:33 AM`).

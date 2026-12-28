@@ -148,11 +148,43 @@ class AtrioHttpLogger {
     return value;
   }
 
+  static const Set<String> _sensitivePayloadKeys = {
+    'token',
+    'access_token',
+    'refresh_token',
+    'id_token',
+    'identity_token',
+    'password',
+    'authorization_code',
+    'apple_authorization_code',
+    'server_auth_code',
+    'raw_nonce',
+  };
+
+  /// Reemplaza recursivamente tokens y secretos en payloads antes de imprimir logs.
+  static dynamic _sanitizePayload(dynamic value) {
+    if (value is Map) {
+      return value.map((key, val) {
+        final keyStr = key.toString();
+        if (_sensitivePayloadKeys.contains(keyStr.toLowerCase()) &&
+            val != null &&
+            val.toString().isNotEmpty) {
+          return MapEntry(keyStr, '[REDACTED]');
+        }
+        return MapEntry(keyStr, _sanitizePayload(val));
+      });
+    }
+    if (value is List) {
+      return value.map(_sanitizePayload).toList();
+    }
+    return value;
+  }
+
   /// Convierte una estructura de datos a JSON formateado con sangría consistente.
   static String _prettyJson(dynamic data, {required String indent}) {
     try {
       const encoder = JsonEncoder.withIndent('  ');
-      final jsonString = encoder.convert(data);
+      final jsonString = encoder.convert(_sanitizePayload(data));
       return jsonString
           .split('\n')
           .map((line) => '$indent$line')

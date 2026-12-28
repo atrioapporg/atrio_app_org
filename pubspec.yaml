@@ -95,6 +95,7 @@ dependencies:
   pdf: ^3.13.1
   printing: ^5.15.1
   google_maps_flutter_ios_sdk10: ^2.19.0
+  firebase_auth: ^6.7.1
 
 # ==============================================================================
 # DEPENDENCIAS DE DESARROLLO (dev_dependencies)

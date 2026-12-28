@@ -4,12 +4,21 @@
 
 ---
 
-## 1. Punto Exacto Donde Quedamos (`2026-12-22`)
+## 1. Punto Exacto Donde Quedamos (`2026-12-28`)
 
-- **Rama activa:** `app-store-connect-v1` (base `5dd41e3`, versión `1.0.0+51` compilada y subida a TestFlight; cambios locales pendientes de commit/push).
-- **Dispositivo de prueba:** iPhone 11 (`Leningrado`) con build `--release` instalado (`--dart-define-from-file=.env`; pendiente actualizar a `1.0.0 (51)` vía TestFlight).
+- **Rama activa:** `app-store-connect-v1` (integración `firebase_auth` + Odoo 19 lista para probar directo en iPhone 11 desde MacBook).
+- **Dispositivo de prueba:** iPhone 11 (`Leningrado`) conectado directo al MacBook (`--dart-define-from-file=.env`).
 
-### Cambios aplicados en la última sesión (`2026-12-22`)
+### Cambios aplicados en la sesión (`2026-12-28`)
+1. **Alineación Firebase `atrio-app-6c87c` (`754578286910`) y Apple Developer (`6AKZH2M28P`):**
+   - Configurada app iOS `com.atrio.atrio-app` (`1:754578286910:ios:2d35dda5a9974cc615646f`, App Store ID `6849291092`), Android `com.atrio.atrio_app` (SHA-1 debug/release y SHA-256 registrados) y Web `Atrio Web Portal` (`1:754578286910:web:ff65d020ae818ae315646f`, dominio autorizado `atrioapp.odoo19rd.com`).
+   - Generada llave `.p8` de Sign in with Apple (`Key ID: A69V43CRC8`) y Service Account JSON de `atrio-app-6c87c`; ambos configurados en Odoo 19 (`odoo_firebase_auth` `19.0.2.0.0`).
+   - Verificado en vivo `https://atrioapp.odoo19rd.com`: `GET /api/v1/auth/providers` (`200`), `POST /atrio/portal/api/auth/firebase` (`400`/`401` stateless) y `/web/login` (`200` con botones `Continuar con Google` y `Continuar con Apple`, 0 errores JS).
+2. **Integración Flutter (`Etapa 6`):**
+   - Añadido `firebase_auth: ^6.7.1`, `AtrioApi.loginWithFirebase`, `UserProvider.loginWithFirebase`, `AuthService` (Google/Apple → Firebase + bóveda de nombre Apple + `signOutFirebase`), `InicioSesionScreen` (`_mostrarLoginApple = true`, fallback automático si `404`), `AtrioHttpLogger` con `[REDACTED]`, OAuth iOS alineado a `754578286910` y removida clave Maps hardcodeada en `lib/data/app_config.dart`.
+   - **Archivos gitignored que deben copiarse manualmente al MacBook antes de compilar:** `.env` y `ios/Runner/GoogleService-Info.plist`.
+
+### Cambios aplicados en la sesión previa (`2026-12-22`)
 1. **Restauración de Bundle ID y manifiesto de privacidad (`ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/PrivacyInfo.xcprivacy`):**
    - Restaurado `PRODUCT_BUNDLE_IDENTIFIER = "com.atrio.atrio-app"` en `Debug`, `Profile` y `Release` tras detectarse archives previos con `com.precisiontech.dominord` (`2:37` y `2:43 AM`) y `atrio-app-org` (`3:33 AM`).
    - Preservados `DEVELOPMENT_TEAM = 6AKZH2M28P`, `PrivacyInfo.xcprivacy` y soporte exclusivo iPhone (`SUPPORTS_MACCATALYST = NO`, `TARGETED_DEVICE_FAMILY = 1`).

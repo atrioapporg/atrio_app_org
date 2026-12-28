@@ -480,6 +480,7 @@ void main() {
 
     testWidgets(
       'InicioSesionScreen muestra "Acceder con Apple ID" debajo de Google con las mismas dimensiones',
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
       (tester) async {
         final mockStorage = MockTokenStorageService();
         final api = AtrioApi(
@@ -589,6 +590,52 @@ void main() {
 
         expect(compactAppleSize, equals(compactGoogleSize));
         expect(compactAppleSize, equals(compactLoginSize));
+      },
+    );
+
+    testWidgets(
+      'InicioSesionScreen oculta "Acceder con Apple ID" en dispositivos Android',
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      (tester) async {
+        final mockStorage = MockTokenStorageService();
+        final api = AtrioApi(
+          baseUrl: 'https://test.atrioapp.org',
+          token: null,
+          storageService: mockStorage,
+        );
+        final userProvider = UserProvider(api: api, storageService: mockStorage);
+        userProvider.setCurrentUserForTesting(null);
+        final iglesiaProvider = IglesiaProvider();
+        final ajustesProvider = AjustesProvider();
+
+        await tester.binding.setSurfaceSize(const Size(430, 932));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider<UserProvider>.value(value: userProvider),
+              ChangeNotifierProvider<IglesiaProvider>.value(
+                value: iglesiaProvider,
+              ),
+              ChangeNotifierProvider<AjustesProvider>.value(
+                value: ajustesProvider,
+              ),
+            ],
+            child: const MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: Locale('es'),
+              home: InicioSesionScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('Continuar con Google'), findsOneWidget);
+        expect(find.text('Acceder con Apple ID'), findsNothing);
+        expect(find.text('Iniciar sesión'), findsOneWidget);
       },
     );
   });

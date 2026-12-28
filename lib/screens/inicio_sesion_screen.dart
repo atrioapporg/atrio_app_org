@@ -66,8 +66,9 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
   bool _isLoadingCredentials = false;
   bool _isLoginSuccess = false;
 
-  // Botón Sign in with Apple habilitado en la pantalla de acceso.
-  final bool _mostrarLoginApple = true;
+  // Botón Sign in with Apple oculto únicamente en dispositivos Android.
+  bool get _mostrarLoginApple =>
+      kIsWeb || defaultTargetPlatform != TargetPlatform.android;
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -278,13 +279,13 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                   textColor: const Color(0xFF072B4F),
                                   icon: Image.asset(
                                     'assets/images/google_logo.png',
-                                    width: 38.4,
-                                    height: 38.4,
+                                    width: 28.8,
+                                    height: 28.8,
                                     fit: BoxFit.contain,
                                     errorBuilder: (context, error, stackTrace) =>
                                         const Icon(
                                           Icons.g_mobiledata,
-                                          size: 33.6,
+                                          size: 25.2,
                                           color: Color(0xFF072B4F),
                                         ),
                                   ),
@@ -305,7 +306,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                     icon: const FaIcon(
                                       FontAwesomeIcons.apple,
                                       color: Colors.white,
-                                      size: 33.6,
+                                      size: 25.2,
                                     ),
                                     isLoading: _isLoadingApple,
                                     onTap: _isProcessing
@@ -336,7 +337,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                   icon: const Icon(
                                     Icons.person_rounded,
                                     color: Colors.white,
-                                    size: 33.6,
+                                    size: 25.2,
                                   ),
                                   isLoading: _isLoadingCredentials,
                                   onTap: _isProcessing
@@ -511,7 +512,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
     BorderSide? borderSide,
     bool isCompact = false,
   }) {
-    final double height = isCompact ? 69 : 75;
+    final double height = isCompact ? 51.75 : 56.25;
     return SizedBox(
       width: double.infinity,
       height: height,
@@ -528,12 +529,12 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(height / 2),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          padding: const EdgeInsets.symmetric(horizontal: 13.5),
         ),
         child: isLoading
             ? SizedBox(
-                width: 30,
-                height: 30,
+                width: 22.5,
+                height: 22.5,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(textColor),
@@ -543,14 +544,14 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   icon,
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 9),
                   Flexible(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
                         title,
                         style: TextStyle(
-                          fontSize: isCompact ? 21.6 : 24,
+                          fontSize: isCompact ? 16.2 : 18,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.2,
                         ),
@@ -789,8 +790,8 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                               },
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
+                            horizontal: 9,
+                            vertical: 7.5,
                           ),
                           minimumSize: const Size(0, 48),
                         ),
@@ -798,7 +799,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                           '¿Olvidaste tu contraseña?',
                           style: TextStyle(
                             color: azulLink,
-                            fontSize: 17.5,
+                            fontSize: 13.125,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -846,7 +847,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
 
                     // Botón Iniciar Sesión en modal
                     SizedBox(
-                      height: 68,
+                      height: 51,
                       child: ElevatedButton(
                         onPressed: _isProcessing
                             ? null
@@ -863,11 +864,11 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                           ),
                           disabledForegroundColor: Colors.white70,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 14,
+                            horizontal: 15,
+                            vertical: 10.5,
                           ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                         child: _isLoginSuccess
@@ -877,7 +878,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                   Icon(
                                     Icons.check_circle_rounded,
                                     color: Colors.white,
-                                    size: 28,
+                                    size: 21,
                                   ),
                                   SizedBox(width: 10),
                                   Flexible(
@@ -886,7 +887,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                       child: Text(
                                         '¡Listo!',
                                         style: TextStyle(
-                                          fontSize: 21,
+                                          fontSize: 15.75,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -899,8 +900,8 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   SizedBox(
-                                    width: 24,
-                                    height: 24,
+                                    width: 18,
+                                    height: 18,
                                     child: CircularProgressIndicator(
                                       color: Colors.white,
                                       strokeWidth: 2.5,
@@ -913,7 +914,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                       child: Text(
                                         'Iniciando sesión...',
                                         style: TextStyle(
-                                          fontSize: 21,
+                                          fontSize: 15.75,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -926,7 +927,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                 child: Text(
                                   'Iniciar Sesión',
                                   style: TextStyle(
-                                    fontSize: 21,
+                                    fontSize: 15.75,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -944,7 +945,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                       children: [
                         const Text(
                           '¿No tienes una cuenta?',
-                          style: TextStyle(color: textoGris, fontSize: 18.2),
+                          style: TextStyle(color: textoGris, fontSize: 13.65),
                         ),
                         TextButton(
                           onPressed: _isProcessing
@@ -958,8 +959,8 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                                 },
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
+                              horizontal: 7.5,
+                              vertical: 6,
                             ),
                             minimumSize: const Size(0, 48),
                           ),
@@ -967,7 +968,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                             'Regístrate',
                             style: TextStyle(
                               color: amarilloOro,
-                              fontSize: 18.2,
+                              fontSize: 13.65,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -979,7 +980,7 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                     // Explorar como invitado
                     SizedBox(
                       width: double.infinity,
-                      height: 56,
+                      height: 42,
                       child: TextButton.icon(
                         onPressed: _isProcessing
                             ? null
@@ -989,22 +990,22 @@ class _InicioSesionScreenState extends State<InicioSesionScreen> {
                               },
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 14,
+                            horizontal: 15,
+                            vertical: 10.5,
                           ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(10.5),
                             side: const BorderSide(color: grisBorde),
                           ),
                         ),
-                        icon: const Icon(Icons.explore_outlined, size: 22.4),
+                        icon: const Icon(Icons.explore_outlined, size: 16.8),
                         label: Flexible(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
                               l10n?.explorarInvitado ?? 'Explorar como invitado',
                               style: const TextStyle(
-                                fontSize: 18.2,
+                                fontSize: 13.65,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),

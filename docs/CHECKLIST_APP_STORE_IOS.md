@@ -4,12 +4,23 @@
 
 ---
 
-## 1. Punto Exacto Donde Quedamos (`2026-12-28`)
+## 1. Punto Exacto Donde Quedamos (`2026-12-30`)
 
-- **Rama activa:** `app-store-connect-v1` (integración `firebase_auth` + Odoo 19, batería `flutter test` **315/315** en verde, commit `1e3f7b4` en `origin/app-store-connect-v1` y build **`1.0.0+53` procesado y disponible en TestFlight**).
+- **Rama activa:** `app-store-connect-v1` (versión `1.0.0+55` en `pubspec.yaml`, `dart analyze` **0 issues**, batería completa `flutter test` **334/334 en verde**).
+- **Compilación actual publicada en TestFlight:** `1.0.0+53` (procesado y disponible en `Pruebas Internas`; pendiente compilar y subir `1.0.0+55` desde macOS para incluir unión de cuentas y buscador bíblico paginado).
 - **Dispositivo de prueba:** iPhone 11 (`Leningrado`, `00008030-00126D810E42802E`) conectado al MacBook (`--dart-define-from-file=.env`).
 
-### Cambios aplicados en la sesión (`2026-12-28`)
+### Cambios aplicados en la sesión (`2026-12-30`)
+1. **Unión de cuentas existentes y vinculación de proveedores sociales (`1.0.0+55`):**
+   - Implementado `POST /atrio/portal/api/auth/link-existing` (`AlreadyHaveAccountBanner`, `LinkExistingAccountSheet`) y `POST /atrio/portal/api/auth/link/firebase` (`LinkedAccountsCard` en `PerfilScreen`).
+   - Actualizados `UserModel` (`can_link_existing`, `linked_providers`), `AccountLinkResult`, `AtrioApi` (`X-App-Code: atrio`, exclusión de `Idempotency-Key` y de auto-refresh en `401` para `/auth/link-existing`), `AtrioHttpLogger` (`Bearer [REDACTED]`), `UserProvider` (rotación de tokens, limpieza de caché, re-registro FCM `force: true` y reintento único en `400 invalid_firebase_token`) y suite `test/auth/account_linking_firebase_test.dart`.
+2. **Buscador bíblico con paginación incremental (100 en 100) y tope inteligente de 1,000 resultados:**
+   - Adaptado `BibleService.buscarPaginado` contra Bolls.life v2 (`match_case=false&match_whole=true&limit=100&page=1..10`) con corte estricto en 1,000 y `normalizarConsulta` para búsqueda insensible a mayúsculas y tildes (`"jesus"`/`"Jesús"`, `"dios"`/`"Dios"`, `"espiritu santo"`/`"espíritu santo"`).
+   - Añadido estado paginado con guardias anti-concurrencia, deduplicación y `_searchGeneration` anti-race en `BibliaProvider`.
+   - Creado `BibliaSearchResultsView` (`ListView.builder` con `ValueKey` estables, encabezado `Mostrando 100 de 1,000+ resultados` o total real, footer discreto de carga/reintento y tarjeta informativa al alcanzar 1,000) e integrado en `BibliaScreen` con *debounce* `350 ms`, `ScrollController` (`250 px` antes del final), `jumpTo(0)` al cambiar consulta y limpieza en `dispose()`.
+   - Verificado con `flutter gen-l10n`, `dart analyze` (**0 issues**) y `flutter test` (**334/334 en verde**, incluyendo 10 pruebas en `test/biblia_search_pagination_test.dart`).
+
+### Cambios aplicados en la sesión previa (`2026-12-28`)
 1. **Alineación Firebase `atrio-app-6c87c` (`754578286910`) y Apple Developer (`6AKZH2M28P`):**
    - Configurada app iOS `com.atrio.atrio-app` (`1:754578286910:ios:2d35dda5a9974cc615646f`, App Store ID `6849291092`), Android `com.atrio.atrio_app` (SHA-1 debug/release y SHA-256 registrados) y Web `Atrio Web Portal` (`1:754578286910:web:ff65d020ae818ae315646f`, dominio autorizado `atrioapp.odoo19rd.com`).
    - Generada llave `.p8` de Sign in with Apple (`Key ID: A69V43CRC8`) y Service Account JSON de `atrio-app-6c87c`; ambos configurados en Odoo 19 (`odoo_firebase_auth` `19.0.2.0.0`).
@@ -131,11 +142,22 @@
 
 ---
 
-## 4. Punto de Retoma y Qué Falta por Probar Mañana
+## 4. Punto de Retoma y Qué Falta por Probar en la Próxima Sesión
 
-- **Sincronización inicial (Windows o macOS):** Ejecutar `git pull --ff-only origin app-store-connect-v1` para iniciar sobre `1.0.0+53` (`315/315` tests en verde, `dart analyze` 0 issues, build `1.0.0 (53)` ya disponible en TestFlight).
+- **Sincronización inicial (Windows o macOS):** Ejecutar `git pull --ff-only origin app-store-connect-v1` para iniciar sobre `1.0.0+55` (`334/334` tests en verde, `dart analyze` 0 issues).
+- **Compilación pendiente para llevar los avances del `2026-12-30` a testers:**
+  - En macOS: `flutter build ipa --release --dart-define-from-file=.env` y subir **`1.0.0+55`** a TestFlight (reemplazando `1.0.0+53`).
+  - En Windows/Android: `flutter build apk --release --dart-define-from-file=.env` (o `appbundle`) si se requiere distribuir el binario Android actualizado.
 
-### Bloque A — Pruebas pendientes en TestFlight `1.0.0 (53)` (iPhone 11 / testers internos)
+### Bloque A — Nuevos flujos del `2026-12-30` por probar en dispositivo real (Android e iOS)
+1. **Unión de cuentas existentes y accesos vinculados:**
+   - Probar `AlreadyHaveAccountBanner` → `LinkExistingAccountSheet` (`POST /auth/link-existing`) al entrar con cuenta social nueva y unirla a una cuenta existente por correo/contraseña.
+   - Probar `LinkedAccountsCard` en `PerfilScreen` (`POST /auth/link/firebase`) vinculando Google y/o Apple y confirmar persistencia al reiniciar la app.
+2. **Buscador bíblico paginado (`BibliaScreen`):**
+   - Buscar términos de alta frecuencia (`"Dios"`, `"Jesús"`, `"jesus"`, `"Amor"`) y verificar *debounce* (`350 ms`), encabezado (`Mostrando 100 de 1,000+ resultados` o total real si `< 1,000`), carga incremental fluida 100→200→...→1,000 sin duplicados y tarjeta informativa al llegar a 1,000.
+   - Cambiar de término tras hacer scroll y confirmar que reinicia al tope (`jumpTo(0)`) sin mostrar resultados obsoletos.
+
+### Bloque B — Pruebas internas pendientes en iPhone 11 / TestFlight
 1. **Ciclo de vida y autenticación restante:**
    - Cerrar por completo y reabrir la app para validar persistencia de sesión (`/me`).
    - Probar **Cerrar sesión** y confirmar que limpia credenciales sin auto-reloguear.
@@ -150,10 +172,10 @@
    - **Donaciones (`Guideline 3.2.1(vi)`):** flujo limpio sin enlaces externos prohibidos.
    - **Notificaciones y perfil:** permisos FCM iOS, Oración Matutina (`DailyPrayerModalSheet`) y modal **Información del desarrollador** (`PerfilScreen` → `Acerca de`).
 
-### Bloque B — Operación App Store Connect y Xcode
+### Bloque C — Operación App Store Connect y Xcode
 1. Completar login/2FA en App Store Connect y enviar la invitación pendiente a **Luis Linares** (`llinares809@gmail.com`, rol `Administración`) en *Usuarios y Acceso* y *TestFlight → Pruebas Internas*.
 2. Descartar en **Xcode Organizer** los 3 archives erróneos del `2026-12-22` (`2:37`, `2:43` y `3:33 AM`).
-3. Adjuntar **`1.0.0 (53)`** en la versión `1.0` de App Store Connect, verificar *App Information*, *App Privacy*, *Pricing* y capturas, cargar cuenta demo + notas de revisión y enviar a **App Store Review**.
+3. Adjuntar la compilación final validada (`1.0.0 (55)`) en la versión `1.0` de App Store Connect, verificar *App Information*, *App Privacy*, *Pricing* y capturas, cargar cuenta demo + notas de revisión y enviar a **App Store Review**.
 
-### Bloque C — Backend Odoo 19 (no bloqueante)
+### Bloque D — Backend Odoo 19 (no bloqueante)
 1. Confirmar si `POST /register` ya acepta registro sin `church_id` obligatorio para poder retirar el parche temporal en `UserProvider.register`.

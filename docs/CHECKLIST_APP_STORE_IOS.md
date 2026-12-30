@@ -7,7 +7,7 @@
 ## 1. Punto Exacto Donde Quedamos (`2026-12-30`)
 
 - **Rama activa:** `app-store-connect-v1` (versión `1.0.0+55` en `pubspec.yaml`, `dart analyze` **0 issues**, batería completa `flutter test` **334/334 en verde**).
-- **Compilación actual publicada en TestFlight:** `1.0.0+53` (procesado y disponible en `Pruebas Internas`; pendiente compilar y subir `1.0.0+55` desde macOS para incluir unión de cuentas y buscador bíblico paginado).
+- **Compilación actual publicada en TestFlight:** `1.0.0+55` (subida el `2026-12-30` desde macOS vía `xcodebuild -exportArchive` — `** EXPORT SUCCEEDED **`; en procesamiento por Apple para `Pruebas Internas`, reemplaza a `1.0.0+53`).
 - **Dispositivo de prueba:** iPhone 11 (`Leningrado`, `00008030-00126D810E42802E`) conectado al MacBook (`--dart-define-from-file=.env`).
 
 ### Cambios aplicados en la sesión (`2026-12-30`)
@@ -19,6 +19,10 @@
    - Añadido estado paginado con guardias anti-concurrencia, deduplicación y `_searchGeneration` anti-race en `BibliaProvider`.
    - Creado `BibliaSearchResultsView` (`ListView.builder` con `ValueKey` estables, encabezado `Mostrando 100 de 1,000+ resultados` o total real, footer discreto de carga/reintento y tarjeta informativa al alcanzar 1,000) e integrado en `BibliaScreen` con *debounce* `350 ms`, `ScrollController` (`250 px` antes del final), `jumpTo(0)` al cambiar consulta y limpieza en `dispose()`.
    - Verificado con `flutter gen-l10n`, `dart analyze` (**0 issues**) y `flutter test` (**334/334 en verde**, incluyendo 10 pruebas en `test/biblia_search_pagination_test.dart`).
+3. **Compilación y subida a TestFlight (`1.0.0+55`) desde macOS:**
+   - Sincronizada la rama `app-store-connect-v1` con GitHub (`b8d8b00`), validado `flutter pub get && flutter gen-l10n && dart analyze` (**0 issues**).
+   - Compilado `build/ios/archive/Runner.xcarchive` (`275.2MB`) y `build/ios/ipa/atrio.ipa` (`54.6MB`) con `flutter build ipa --release --dart-define-from-file=.env` (`com.atrio.atrio-app`, `1.0.0 (55)`).
+   - Subido a App Store Connect / TestFlight vía `xcodebuild -exportArchive` (`** EXPORT SUCCEEDED **`).
 
 ### Cambios aplicados en la sesión previa (`2026-12-28`)
 1. **Alineación Firebase `atrio-app-6c87c` (`754578286910`) y Apple Developer (`6AKZH2M28P`):**
@@ -81,7 +85,7 @@
    - Verificado en vivo en iPhone 11: registro nuevo + solicitud `membership_pending` respondieron `200 OK`.
 
 ### Estado de App Store Connect / TestFlight (`App ID 6849291092`)
-- **Compilación actual en TestFlight:** `1.0.0 (53)` (subida y **procesada** el `28 dic. 2026`, disponible para `Pruebas Internas`; reemplaza a `1.0.0 (52)`).
+- **Compilación actual en TestFlight:** `1.0.0 (55)` (subida el `30 dic. 2026` desde macOS, en procesamiento por Apple para `Pruebas Internas`; reemplaza a `1.0.0 (53)`).
 - **Grupo `Pruebas Internas` (4 testers activos/invitados + 1 invitación pendiente):**
   1. Titular de la cuenta (`Administración`)
   2. Tester interno principal (actualizable a `1.0.0 (53)` vía TestFlight)
@@ -105,11 +109,13 @@
 
 ---
 
-## 3. Checklist Completo de Pruebas Internas (Sobre `1.0.0 (53)` y Antes de App Store Review)
+## 3. Checklist Completo de Pruebas Internas (Sobre `1.0.0 (55)` y Antes de App Store Review)
 
 ### A. Autenticación y Ciclo de Vida
 - [x] **Sign in with Apple (`Acceder con Apple ID`):** Validado en vivo en iPhone 11 vía `firebase_auth` + `POST /atrio/portal/api/auth/firebase`.
 - [x] **Google Sign-In:** Validado en vivo en iPhone 11 vía `firebase_auth` + `POST /atrio/portal/api/auth/firebase`.
+- [ ] **Unión de cuentas existentes (`AlreadyHaveAccountBanner` → `LinkExistingAccountSheet`):** Probar `POST /atrio/portal/api/auth/link-existing` al iniciar con cuenta social nueva y unirla a una cuenta existente por correo/contraseña.
+- [ ] **Vinculación Apple/Google en Perfil (`LinkedAccountsCard`):** Probar `POST /atrio/portal/api/auth/link/firebase` en `PerfilScreen` y verificar persistencia tras reiniciar la app.
 - [ ] **Registro por correo (`CrearCuentaScreen`):** Crea cuenta sin errores, inicia sesión y navega a `TradicionCristianaScreen` → `SeleccionarIglesiaScreen`.
 - [ ] **Login por credenciales (`member` y `church_admin`):** Verificar `InicioAtrioScreen` y persistencia tras cerrar/reabrir la app.
 - [ ] **Recuperar contraseña, Cerrar sesión y Eliminar cuenta (`Guideline 5.1.1(v)`):** Confirmar limpieza de sesión y baja en Odoo.
@@ -125,7 +131,7 @@
 ### C. Módulos Core del Feligrés y Cumplimiento Apple
 - [ ] **Inicio, Iglesia y QR/Deep Link:** Escaneo QR, banner `MembershipPendingBanner` si aplica, `ChangePendingBanner` en traslados.
 - [ ] **Explorar / Mapa:** Carga de Google Maps en iOS, filtros por radio/país sin desbordamientos (`RenderFlex overflowed`).
-- [ ] **Biblia (texto y audio) y Radio:** Lectura, notas/favoritos en SQLite y reproducción en segundo plano.
+- [ ] **Biblia (texto y audio) y Radio:** Lectura, notas/favoritos en SQLite, reproducción en segundo plano y **buscador bíblico paginado** (100 en 100 hasta tope 1,000 con `"Dios"`, `"Jesús"`, `"jesus"`, `"Amor"`).
 - [ ] **Donaciones (`Guideline 3.2.1(vi)`):** Validar flujo actual sin enlaces externos prohibidos ni bloqueos de UI.
 - [ ] **Notificaciones:** Permisos FCM iOS y Oración Matutina (`DailyPrayerModalSheet`).
 - [ ] **Modal Información del desarrollador (`PerfilScreen` → `Acerca de`):** Verificar visualización y enlaces en iPhone real.
@@ -134,20 +140,20 @@
 - [x] Actualizar los 2 tests preexistentes desactualizados:
   - `test/registro_flujo_iglesia_blindaje_test.dart` (test #4: actualizar expectativa de `SeleccionarIglesiaScreen` a `TradicionCristianaScreen`).
   - `test/social_auth_flow_test.dart` (test `PerfilScreen refleja la sesión activa de Google...`: ajustar matcher de `Icons.edit_outlined` que ahora aparece 2 veces).
-- [x] `dart analyze` (**0 errores/warnings**), batería completa `flutter test` (**315/315 en verde**) y subida de `1.0.0+53` a TestFlight (`** EXPORT SUCCEEDED **`).
-- [x] Verificar en App Store Connect que `1.0.0 (53)` terminó de procesarse y está disponible para `Pruebas Internas`.
+- [x] `dart analyze` (**0 errores/warnings**), batería completa `flutter test` (**334/334 en verde**) y subida de `1.0.0+55` a TestFlight (`** EXPORT SUCCEEDED **`).
+- [ ] Verificar en App Store Connect que `1.0.0 (55)` terminó de procesarse y está disponible para `Pruebas Internas`.
 - [ ] Eliminar en Xcode Organizer los 3 archives erróneos del `2026-12-22` (`2:37`, `2:43` y `3:33 AM`).
 - [x] Sanear los 15 fallos preexistentes en la batería completa de `flutter test` (`315/315` en verde; `odoo_live_*` con `MockClient` por defecto y modo vivo opcional vía `--dart-define=RUN_LIVE_ODOO_TESTS=true`).
-- [ ] Confirmar validación de `1.0.0 (53)` con los testers internos en TestFlight y enviar a **App Store Review** (con notas de revisión y cuenta demo configuradas en App Store Connect).
+- [ ] Confirmar validación de `1.0.0 (55)` con los testers internos en TestFlight y enviar a **App Store Review** (con notas de revisión y cuenta demo configuradas en App Store Connect).
 
 ---
 
 ## 4. Punto de Retoma y Qué Falta por Probar en la Próxima Sesión
 
 - **Sincronización inicial (Windows o macOS):** Ejecutar `git pull --ff-only origin app-store-connect-v1` para iniciar sobre `1.0.0+55` (`334/334` tests en verde, `dart analyze` 0 issues).
-- **Compilación pendiente para llevar los avances del `2026-12-30` a testers:**
-  - En macOS: `flutter build ipa --release --dart-define-from-file=.env` y subir **`1.0.0+55`** a TestFlight (reemplazando `1.0.0+53`).
-  - En Windows/Android: `flutter build apk --release --dart-define-from-file=.env` (o `appbundle`) si se requiere distribuir el binario Android actualizado.
+- **Estado de compilación para testers (`2026-12-30`):**
+  - **iOS (macOS):** El `.ipa` **`1.0.0+55`** ya fue compilado y subido a TestFlight (`** EXPORT SUCCEEDED **`), quedando pendiente únicamente confirmar su disponibilidad en `Pruebas Internas` tras el procesamiento de Apple.
+  - **Android (Windows/macOS):** Si se desea distribuir `1.0.0+55` en Android, generar `flutter build apk --release --dart-define-from-file=.env` (o `appbundle`).
 
 ### Bloque A — Nuevos flujos del `2026-12-30` por probar en dispositivo real (Android e iOS)
 1. **Unión de cuentas existentes y accesos vinculados:**

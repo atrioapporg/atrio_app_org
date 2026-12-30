@@ -2,6 +2,7 @@ import 'auth_permissions.dart';
 import 'church_recommendation_model.dart';
 import 'iglesia_model.dart';
 
+export 'account_link_result.dart';
 export 'app_stage.dart';
 export 'auth_permissions.dart';
 export 'church_recommendation_model.dart';
@@ -39,6 +40,14 @@ class UserModel {
   /// Información de la iglesia recomendada por el usuario en proceso de incorporación (Odoo 19).
   final ChurchRecommendationModel? churchRecommendation;
 
+  /// Indica si la sesión actual entró con Google o Apple y la cuenta está vacía,
+  /// habilitando el flujo "Ya tengo cuenta" (`POST /auth/link-existing`).
+  final bool canLinkExisting;
+
+  /// Lista normalizada de proveedores sociales vinculados a esta cuenta
+  /// (p. ej. `['apple.com', 'google.com']`).
+  final List<String> linkedProviders;
+
   // Objeto anidado de estadísticas
   final UserStats estadisticas;
 
@@ -61,11 +70,64 @@ class UserModel {
     this.hasActiveSubscription = false,
     this.churchKycStatus = ChurchKycStatus.pendingKyc,
     this.churchRecommendation,
+    this.canLinkExisting = false,
+    this.linkedProviders = const [],
     this.estadisticas = const UserStats(),
   });
 
   /// Verifica si el usuario cuenta con un permiso específico en su arreglo activo.
   bool hasPermission(String permission) => permissions.contains(permission);
+
+  /// Indica si la cuenta tiene vinculado Sign in with Apple (`apple.com`).
+  bool get hasAppleLinked => linkedProviders.contains('apple.com');
+
+  /// Indica si la cuenta tiene vinculado Google (`google.com`).
+  bool get hasGoogleLinked => linkedProviders.contains('google.com');
+
+  static bool _parseCanLinkExisting(
+    Map<String, dynamic> root, [
+    Map<String, dynamic>? user,
+  ]) {
+    final dynamic raw =
+        root['can_link_existing'] ??
+        root['canLinkExisting'] ??
+        user?['can_link_existing'] ??
+        user?['canLinkExisting'];
+    if (raw is bool) return raw;
+    if (raw is num) return raw != 0;
+    if (raw is String) {
+      final lower = raw.trim().toLowerCase();
+      return lower == 'true' || lower == '1';
+    }
+    return false;
+  }
+
+  static List<String> _parseLinkedProviders(
+    Map<String, dynamic> root, [
+    Map<String, dynamic>? user,
+  ]) {
+    final List<String> result = <String>[];
+    final Set<String> seen = <String>{};
+
+    void addFrom(dynamic rawList) {
+      if (rawList is! List) return;
+      for (final item in rawList) {
+        final normalized = item.toString().trim().toLowerCase();
+        if (normalized.isNotEmpty && seen.add(normalized)) {
+          result.add(normalized);
+        }
+      }
+    }
+
+    addFrom(root['linked_providers']);
+    addFrom(root['linkedProviders']);
+    if (user != null) {
+      addFrom(user['linked_providers']);
+      addFrom(user['linkedProviders']);
+    }
+
+    return List<String>.unmodifiable(result);
+  }
 
   /// Indica si el usuario es administrador de su congregación local.
   bool get isChurchAdmin => role == UserRole.churchAdmin;
@@ -209,6 +271,8 @@ class UserModel {
     bool? hasActiveSubscription,
     ChurchKycStatus? churchKycStatus,
     ChurchRecommendationModel? churchRecommendation,
+    bool? canLinkExisting,
+    List<String>? linkedProviders,
     UserStats? estadisticas,
   }) {
     return UserModel(
@@ -235,6 +299,8 @@ class UserModel {
           hasActiveSubscription ?? this.hasActiveSubscription,
       churchKycStatus: churchKycStatus ?? this.churchKycStatus,
       churchRecommendation: churchRecommendation ?? this.churchRecommendation,
+      canLinkExisting: canLinkExisting ?? this.canLinkExisting,
+      linkedProviders: linkedProviders ?? this.linkedProviders,
       estadisticas: estadisticas ?? this.estadisticas,
     );
   }
@@ -280,6 +346,8 @@ class UserModel {
               json['church_recommendation'] as Map<String, dynamic>,
             )
           : null,
+      canLinkExisting: _parseCanLinkExisting(json),
+      linkedProviders: _parseLinkedProviders(json),
       estadisticas: json['estadisticas'] is Map<String, dynamic>
           ? UserStats.fromJson(json['estadisticas'] as Map<String, dynamic>)
           : const UserStats(
@@ -501,6 +569,8 @@ class UserModel {
         fallbackVerified: true,
       ),
       churchRecommendation: churchRecommendation,
+      canLinkExisting: _parseCanLinkExisting(odooData, user),
+      linkedProviders: _parseLinkedProviders(odooData, user),
       estadisticas: UserStats.fromJson(statsMap),
     );
   }
@@ -527,6 +597,8 @@ class UserModel {
       'has_active_subscription': hasActiveSubscription,
       'church_kyc_status': churchKycStatus.toOdooString(),
       'church_recommendation': churchRecommendation?.toJson(),
+      'can_link_existing': canLinkExisting,
+      'linked_providers': linkedProviders,
       'estadisticas': {
         'solicitudes_activas': estadisticas.solicitudesActivas,
         'donaciones_mes': estadisticas.donacionesMes,

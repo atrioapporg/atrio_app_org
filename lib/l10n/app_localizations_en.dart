@@ -4715,4 +4715,170 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get copiadoAlPortapapeles => 'Copied to clipboard';
+
+  @override
+  String get yaTengoCuenta => 'I already have an account';
+
+  @override
+  String get yaTengoCuentaBannerTitulo => 'Already have an Atrio account?';
+
+  @override
+  String get yaTengoCuentaBannerSubtitulo =>
+      'If you signed in with Apple using \"Hide My Email\", link this login with your regular account to restore your church and membership.';
+
+  @override
+  String get unirCuentaTitulo => 'Link with your existing account';
+
+  @override
+  String get unirCuentaSubtitulo =>
+      'Enter the email and password of your regular Atrio account to transfer your social login and restore your congregation.';
+
+  @override
+  String get unirCuentaCorreoLabel => 'Regular account email';
+
+  @override
+  String get unirCuentaCorreoHint => 'your.email@example.com';
+
+  @override
+  String get unirCuentaContrasenaLabel => 'Password';
+
+  @override
+  String get unirCuentaBotonUnir => 'Link my account';
+
+  @override
+  String get unirCuentaUniendo => 'Linking account...';
+
+  @override
+  String get unirCuentaNotaSoloGoogle =>
+      'If you previously only signed in with Google without a password, tap \"Forgot your password?\" to set one, or sign in with Google and link Apple from your Profile.';
+
+  @override
+  String get unirCuentaOlvidasteContrasena => 'Forgot your password?';
+
+  @override
+  String get unirCuentaIngresaCorreoParaReset =>
+      'Enter your regular account email first so we can send you a password link.';
+
+  @override
+  String get unirCuentaResetEnviado =>
+      'If that email is registered, we sent instructions to create or reset your password.';
+
+  @override
+  String unirCuentaExitoBienvenida(String nombre) {
+    return 'Welcome back to Atrio, $nombre';
+  }
+
+  @override
+  String get unirCuentaYaUnidaTrasCorte =>
+      'Your account is already linked. Tap \"Continue with Apple\" or \"Continue with Google\" again to sign in.';
+
+  @override
+  String get unirCuentaErrorCredenciales => 'Incorrect email or password.';
+
+  @override
+  String get unirCuentaErrorCamposFaltantes =>
+      'Please enter your email and password to continue.';
+
+  @override
+  String get unirCuentaErrorNoVinculable =>
+      'This internal or administrative account cannot be linked from the app.';
+
+  @override
+  String get unirCuentaErrorCuentaConActividad =>
+      'The other account already has activity. Contact support to merge them.';
+
+  @override
+  String get unirCuentaErrorProveedorYaVinculado =>
+      'Your regular account already has another Google or Apple login linked.';
+
+  @override
+  String get unirCuentaErrorMismaCuenta =>
+      'This session already belongs to the specified account.';
+
+  @override
+  String get unirCuentaErrorServicioNoDisponible =>
+      'The verification service is temporarily unavailable. Please try again.';
+
+  @override
+  String get unirCuentaErrorConexion =>
+      'No connection to the server. Check your internet and try again.';
+
+  @override
+  String get accesosVinculados => 'Linked logins';
+
+  @override
+  String get accesosVinculadosSubtitulo =>
+      'Connect Apple or Google to sign in faster to your congregation without losing your history.';
+
+  @override
+  String get proveedorGoogle => 'Google';
+
+  @override
+  String get proveedorApple => 'Apple';
+
+  @override
+  String get proveedorVinculado => 'Linked';
+
+  @override
+  String get vincularGoogle => 'Link Google';
+
+  @override
+  String get vincularApple => 'Link Apple';
+
+  @override
+  String get accesoGoogleVinculadoExito =>
+      'Your Google login is now linked to your account.';
+
+  @override
+  String get accesoAppleVinculadoExito =>
+      'Your Apple login is now linked to your account.';
+
+  @override
+  String get vincularErrorTokenInvalido =>
+      'Could not validate your social login. Please try again.';
+
+  @override
+  String get vincularErrorCuentaConActividad =>
+      'That social login already belongs to another account with activity. Contact support.';
+
+  @override
+  String get vincularErrorProveedorYaVinculado =>
+      'Your account already has another login linked for this provider.';
+
+  @override
+  String bibliaMostrandoResultadosConLimite(String mostrados, String limite) {
+    return 'Showing $mostrados of $limite+ results';
+  }
+
+  @override
+  String bibliaMostrandoResultadosDeTotal(String mostrados, String total) {
+    return 'Showing $mostrados of $total results';
+  }
+
+  @override
+  String bibliaResultadosEncontradosCount(int count, String totalFormateado) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$totalFormateado results found',
+      one: '1 result found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bibliaCargandoMasResultados => 'Loading more results...';
+
+  @override
+  String bibliaLimiteResultadosAlcanzado(String limite) {
+    return 'The limit of $limite results has been reached. Try adding another word or a more specific phrase for a more precise search.';
+  }
+
+  @override
+  String get bibliaErrorCargarMasResultados =>
+      'Could not load more results. Please check your connection.';
+
+  @override
+  String get bibliaErrorBusquedaConexion =>
+      'Could not complete the search. Please check your internet connection.';
 }

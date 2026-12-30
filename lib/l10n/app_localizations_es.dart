@@ -4750,4 +4750,170 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get copiadoAlPortapapeles => 'Copiado al portapapeles';
+
+  @override
+  String get yaTengoCuenta => 'Ya tengo cuenta';
+
+  @override
+  String get yaTengoCuentaBannerTitulo => '¿Ya tenías una cuenta en Atrio?';
+
+  @override
+  String get yaTengoCuentaBannerSubtitulo =>
+      'Si entraste con Apple usando \"Ocultar mi correo\", une tu acceso actual con tu cuenta habitual para recuperar tu iglesia y membresía.';
+
+  @override
+  String get unirCuentaTitulo => 'Unir con tu cuenta existente';
+
+  @override
+  String get unirCuentaSubtitulo =>
+      'Ingresa el correo y contraseña de tu cuenta habitual de Atrio para transferir tu acceso social y recuperar tu congregación.';
+
+  @override
+  String get unirCuentaCorreoLabel => 'Correo de tu cuenta habitual';
+
+  @override
+  String get unirCuentaCorreoHint => 'tu.correo@ejemplo.com';
+
+  @override
+  String get unirCuentaContrasenaLabel => 'Contraseña';
+
+  @override
+  String get unirCuentaBotonUnir => 'Unir mi cuenta';
+
+  @override
+  String get unirCuentaUniendo => 'Uniendo cuenta...';
+
+  @override
+  String get unirCuentaNotaSoloGoogle =>
+      'Si antes solo entrabas con Google y no tenías contraseña, toca \"¿Olvidaste tu contraseña?\" para crear una, o entra con Google y vincula Apple desde tu Perfil.';
+
+  @override
+  String get unirCuentaOlvidasteContrasena => '¿Olvidaste tu contraseña?';
+
+  @override
+  String get unirCuentaIngresaCorreoParaReset =>
+      'Escribe primero el correo de tu cuenta habitual para enviarte el enlace de contraseña.';
+
+  @override
+  String get unirCuentaResetEnviado =>
+      'Si ese correo está registrado, enviamos instrucciones para crear o restablecer tu contraseña.';
+
+  @override
+  String unirCuentaExitoBienvenida(String nombre) {
+    return 'Bienvenido de vuelta a Atrio, $nombre';
+  }
+
+  @override
+  String get unirCuentaYaUnidaTrasCorte =>
+      'Tu cuenta ya fue unida. Pulsa de nuevo \"Continuar con Apple\" o \"Continuar con Google\" para entrar.';
+
+  @override
+  String get unirCuentaErrorCredenciales => 'Correo o contraseña incorrectos.';
+
+  @override
+  String get unirCuentaErrorCamposFaltantes =>
+      'Completa tu correo y contraseña para continuar.';
+
+  @override
+  String get unirCuentaErrorNoVinculable =>
+      'Esta cuenta interna o administrativa no puede vincularse desde la app.';
+
+  @override
+  String get unirCuentaErrorCuentaConActividad =>
+      'La otra cuenta ya tiene actividad registrada. Contacta a soporte para unirlas.';
+
+  @override
+  String get unirCuentaErrorProveedorYaVinculado =>
+      'Tu cuenta habitual ya tiene vinculado otro acceso de Google o Apple.';
+
+  @override
+  String get unirCuentaErrorMismaCuenta =>
+      'Esta sesión ya corresponde a la cuenta indicada.';
+
+  @override
+  String get unirCuentaErrorServicioNoDisponible =>
+      'El servicio de verificación no está disponible en este momento. Intenta nuevamente.';
+
+  @override
+  String get unirCuentaErrorConexion =>
+      'Sin conexión con el servidor. Verifica tu internet e intenta nuevamente.';
+
+  @override
+  String get accesosVinculados => 'Accesos vinculados';
+
+  @override
+  String get accesosVinculadosSubtitulo =>
+      'Conecta Apple o Google para entrar más rápido a tu congregación sin perder tu historial.';
+
+  @override
+  String get proveedorGoogle => 'Google';
+
+  @override
+  String get proveedorApple => 'Apple';
+
+  @override
+  String get proveedorVinculado => 'Vinculado';
+
+  @override
+  String get vincularGoogle => 'Vincular Google';
+
+  @override
+  String get vincularApple => 'Vincular Apple';
+
+  @override
+  String get accesoGoogleVinculadoExito =>
+      'Tu acceso con Google quedó vinculado a tu cuenta.';
+
+  @override
+  String get accesoAppleVinculadoExito =>
+      'Tu acceso con Apple quedó vinculado a tu cuenta.';
+
+  @override
+  String get vincularErrorTokenInvalido =>
+      'No se pudo validar tu acceso social. Intenta nuevamente.';
+
+  @override
+  String get vincularErrorCuentaConActividad =>
+      'Ese acceso social ya pertenece a otra cuenta con actividad. Contacta a soporte.';
+
+  @override
+  String get vincularErrorProveedorYaVinculado =>
+      'Tu cuenta ya tiene vinculado otro acceso de este proveedor.';
+
+  @override
+  String bibliaMostrandoResultadosConLimite(String mostrados, String limite) {
+    return 'Mostrando $mostrados de $limite+ resultados';
+  }
+
+  @override
+  String bibliaMostrandoResultadosDeTotal(String mostrados, String total) {
+    return 'Mostrando $mostrados de $total resultados';
+  }
+
+  @override
+  String bibliaResultadosEncontradosCount(int count, String totalFormateado) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$totalFormateado resultados encontrados',
+      one: '1 resultado encontrado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bibliaCargandoMasResultados => 'Cargando más resultados...';
+
+  @override
+  String bibliaLimiteResultadosAlcanzado(String limite) {
+    return 'Se alcanzó el límite de $limite resultados. Prueba agregando otra palabra o una frase más específica para una búsqueda más precisa.';
+  }
+
+  @override
+  String get bibliaErrorCargarMasResultados =>
+      'No se pudieron cargar más resultados. Verifica tu conexión.';
+
+  @override
+  String get bibliaErrorBusquedaConexion =>
+      'No se pudo completar la búsqueda. Verifica tu conexión a internet.';
 }

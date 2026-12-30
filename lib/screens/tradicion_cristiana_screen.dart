@@ -5,6 +5,7 @@ import 'package:atrio/providers/explorar_provider.dart';
 import 'package:atrio/providers/tradicion_cristiana_provider.dart';
 import 'package:atrio/screens/inicio_atrio_screen.dart';
 import 'package:atrio/screens/seleccionar_iglesia_screen.dart';
+import 'package:atrio/widgets/already_have_account_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -303,6 +304,7 @@ class _TradicionCristianaScreenState extends State {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        const AlreadyHaveAccountBanner(compact: true),
                         Center(
                           child: Text(
                             l10n?.conCualTradicionTeIdentificas ??

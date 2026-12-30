@@ -2527,5 +2527,211 @@
   "copiadoAlPortapapeles": "Copiado al portapapeles",
   "@copiadoAlPortapapeles": {
     "description": "Confirmación al copiar un dato al portapapeles"
+  },
+  "yaTengoCuenta": "Ya tengo cuenta",
+  "@yaTengoCuenta": {
+    "description": "Botón principal para unir una cuenta social vacía con una cuenta existente"
+  },
+  "yaTengoCuentaBannerTitulo": "¿Ya tenías una cuenta en Atrio?",
+  "@yaTengoCuentaBannerTitulo": {
+    "description": "Título del banner para vincular una cuenta existente cuando la sesión social actual está vacía"
+  },
+  "yaTengoCuentaBannerSubtitulo": "Si entraste con Apple usando \"Ocultar mi correo\", une tu acceso actual con tu cuenta habitual para recuperar tu iglesia y membresía.",
+  "@yaTengoCuentaBannerSubtitulo": {
+    "description": "Subtítulo explicativo del banner Ya tengo cuenta"
+  },
+  "unirCuentaTitulo": "Unir con tu cuenta existente",
+  "@unirCuentaTitulo": {
+    "description": "Título de la hoja modal para unir la sesión social con una cuenta existente"
+  },
+  "unirCuentaSubtitulo": "Ingresa el correo y contraseña de tu cuenta habitual de Atrio para transferir tu acceso social y recuperar tu congregación.",
+  "@unirCuentaSubtitulo": {
+    "description": "Subtítulo de la hoja modal para unir cuentas"
+  },
+  "unirCuentaCorreoLabel": "Correo de tu cuenta habitual",
+  "@unirCuentaCorreoLabel": {
+    "description": "Etiqueta del campo de correo en la hoja modal de unión de cuentas"
+  },
+  "unirCuentaCorreoHint": "tu.correo@ejemplo.com",
+  "@unirCuentaCorreoHint": {
+    "description": "Hint del campo de correo en la hoja modal de unión de cuentas"
+  },
+  "unirCuentaContrasenaLabel": "Contraseña",
+  "@unirCuentaContrasenaLabel": {
+    "description": "Etiqueta del campo de contraseña en la hoja modal de unión de cuentas"
+  },
+  "unirCuentaBotonUnir": "Unir mi cuenta",
+  "@unirCuentaBotonUnir": {
+    "description": "Texto del botón para enviar la unión de cuenta existente"
+  },
+  "unirCuentaUniendo": "Uniendo cuenta...",
+  "@unirCuentaUniendo": {
+    "description": "Texto de progreso mientras se une la cuenta existente"
+  },
+  "unirCuentaNotaSoloGoogle": "Si antes solo entrabas con Google y no tenías contraseña, toca \"¿Olvidaste tu contraseña?\" para crear una, o entra con Google y vincula Apple desde tu Perfil.",
+  "@unirCuentaNotaSoloGoogle": {
+    "description": "Nota de ayuda para usuarios que solo usaban Google sin contraseña"
+  },
+  "unirCuentaOlvidasteContrasena": "¿Olvidaste tu contraseña?",
+  "@unirCuentaOlvidasteContrasena": {
+    "description": "Enlace para solicitar restablecimiento de contraseña desde el modal de unión de cuenta"
+  },
+  "unirCuentaIngresaCorreoParaReset": "Escribe primero el correo de tu cuenta habitual para enviarte el enlace de contraseña.",
+  "@unirCuentaIngresaCorreoParaReset": {
+    "description": "Mensaje cuando se solicita restablecer contraseña sin haber escrito un correo"
+  },
+  "unirCuentaResetEnviado": "Si ese correo está registrado, enviamos instrucciones para crear o restablecer tu contraseña.",
+  "@unirCuentaResetEnviado": {
+    "description": "Confirmación tras solicitar restablecimiento de contraseña desde el modal de unión"
+  },
+  "unirCuentaExitoBienvenida": "Bienvenido de vuelta a Atrio, {nombre}",
+  "@unirCuentaExitoBienvenida": {
+    "description": "Mensaje de éxito al unir la cuenta existente",
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "unirCuentaYaUnidaTrasCorte": "Tu cuenta ya fue unida. Pulsa de nuevo \"Continuar con Apple\" o \"Continuar con Google\" para entrar.",
+  "@unirCuentaYaUnidaTrasCorte": {
+    "description": "Mensaje mostrado si hubo corte de red pero Odoo ya había unido la cuenta"
+  },
+  "unirCuentaErrorCredenciales": "Correo o contraseña incorrectos.",
+  "@unirCuentaErrorCredenciales": {
+    "description": "Error 400 invalid_credentials al unir cuenta existente"
+  },
+  "unirCuentaErrorCamposFaltantes": "Completa tu correo y contraseña para continuar.",
+  "@unirCuentaErrorCamposFaltantes": {
+    "description": "Error 400 missing_fields al unir cuenta existente"
+  },
+  "unirCuentaErrorNoVinculable": "Esta cuenta interna o administrativa no puede vincularse desde la app.",
+  "@unirCuentaErrorNoVinculable": {
+    "description": "Error 403 account_not_linkable al unir o vincular cuenta"
+  },
+  "unirCuentaErrorCuentaConActividad": "La otra cuenta ya tiene actividad registrada. Contacta a soporte para unirlas.",
+  "@unirCuentaErrorCuentaConActividad": {
+    "description": "Error 409 account_has_data al unir cuenta existente"
+  },
+  "unirCuentaErrorProveedorYaVinculado": "Tu cuenta habitual ya tiene vinculado otro acceso de Google o Apple.",
+  "@unirCuentaErrorProveedorYaVinculado": {
+    "description": "Error 409 provider_already_linked al unir cuenta existente"
+  },
+  "unirCuentaErrorMismaCuenta": "Esta sesión ya corresponde a la cuenta indicada.",
+  "@unirCuentaErrorMismaCuenta": {
+    "description": "Error 409 same_account o nothing_to_link"
+  },
+  "unirCuentaErrorServicioNoDisponible": "El servicio de verificación no está disponible en este momento. Intenta nuevamente.",
+  "@unirCuentaErrorServicioNoDisponible": {
+    "description": "Error 502 o 503 al unir o vincular cuenta"
+  },
+  "unirCuentaErrorConexion": "Sin conexión con el servidor. Verifica tu internet e intenta nuevamente.",
+  "@unirCuentaErrorConexion": {
+    "description": "Error de red al unir cuenta existente"
+  },
+  "accesosVinculados": "Accesos vinculados",
+  "@accesosVinculados": {
+    "description": "Título de la tarjeta de proveedores sociales vinculados en el Perfil"
+  },
+  "accesosVinculadosSubtitulo": "Conecta Apple o Google para entrar más rápido a tu congregación sin perder tu historial.",
+  "@accesosVinculadosSubtitulo": {
+    "description": "Subtítulo de la tarjeta de accesos vinculados"
+  },
+  "proveedorGoogle": "Google",
+  "@proveedorGoogle": {
+    "description": "Nombre del proveedor Google"
+  },
+  "proveedorApple": "Apple",
+  "@proveedorApple": {
+    "description": "Nombre del proveedor Apple"
+  },
+  "proveedorVinculado": "Vinculado",
+  "@proveedorVinculado": {
+    "description": "Etiqueta cuando un proveedor social ya está vinculado"
+  },
+  "vincularGoogle": "Vincular Google",
+  "@vincularGoogle": {
+    "description": "Botón para vincular cuenta de Google en el perfil"
+  },
+  "vincularApple": "Vincular Apple",
+  "@vincularApple": {
+    "description": "Botón para vincular cuenta de Apple en el perfil"
+  },
+  "accesoGoogleVinculadoExito": "Tu acceso con Google quedó vinculado a tu cuenta.",
+  "@accesoGoogleVinculadoExito": {
+    "description": "SnackBar de éxito al vincular Google"
+  },
+  "accesoAppleVinculadoExito": "Tu acceso con Apple quedó vinculado a tu cuenta.",
+  "@accesoAppleVinculadoExito": {
+    "description": "SnackBar de éxito al vincular Apple"
+  },
+  "vincularErrorTokenInvalido": "No se pudo validar tu acceso social. Intenta nuevamente.",
+  "@vincularErrorTokenInvalido": {
+    "description": "Error cuando invalid_firebase_token persiste tras reintento"
+  },
+  "vincularErrorCuentaConActividad": "Ese acceso social ya pertenece a otra cuenta con actividad. Contacta a soporte.",
+  "@vincularErrorCuentaConActividad": {
+    "description": "Error 409 account_has_data al vincular proveedor en perfil"
+  },
+  "vincularErrorProveedorYaVinculado": "Tu cuenta ya tiene vinculado otro acceso de este proveedor.",
+  "@vincularErrorProveedorYaVinculado": {
+    "description": "Error 409 provider_already_linked al vincular proveedor en perfil"
+  },
+  "bibliaMostrandoResultadosConLimite": "Mostrando {mostrados} de {limite}+ resultados",
+  "@bibliaMostrandoResultadosConLimite": {
+    "description": "Indicador de resultados bíblicos cuando el total supera el tope inteligente de 1,000",
+    "placeholders": {
+      "mostrados": {
+        "type": "String"
+      },
+      "limite": {
+        "type": "String"
+      }
+    }
+  },
+  "bibliaMostrandoResultadosDeTotal": "Mostrando {mostrados} de {total} resultados",
+  "@bibliaMostrandoResultadosDeTotal": {
+    "description": "Indicador de resultados bíblicos paginados cuando el total es menor o igual a 1,000",
+    "placeholders": {
+      "mostrados": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "bibliaResultadosEncontradosCount": "{count, plural, =1{1 resultado encontrado} other{{totalFormateado} resultados encontrados}}",
+  "@bibliaResultadosEncontradosCount": {
+    "description": "Conteo total de versículos cuando todos los resultados están cargados",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "totalFormateado": {
+        "type": "String"
+      }
+    }
+  },
+  "bibliaCargandoMasResultados": "Cargando más resultados...",
+  "@bibliaCargandoMasResultados": {
+    "description": "Texto discreto del indicador inferior al cargar el siguiente lote de 100 versículos"
+  },
+  "bibliaLimiteResultadosAlcanzado": "Se alcanzó el límite de {limite} resultados. Prueba agregando otra palabra o una frase más específica para una búsqueda más precisa.",
+  "@bibliaLimiteResultadosAlcanzado": {
+    "description": "Aviso informativo al pie de la lista cuando se alcanza el tope máximo de 1,000 resultados",
+    "placeholders": {
+      "limite": {
+        "type": "String"
+      }
+    }
+  },
+  "bibliaErrorCargarMasResultados": "No se pudieron cargar más resultados. Verifica tu conexión.",
+  "@bibliaErrorCargarMasResultados": {
+    "description": "Error discreto al fallar la carga incremental de un lote adicional en la Biblia"
+  },
+  "bibliaErrorBusquedaConexion": "No se pudo completar la búsqueda. Verifica tu conexión a internet.",
+  "@bibliaErrorBusquedaConexion": {
+    "description": "Error cuando falla la búsqueda inicial en la Biblia"
   }
 }

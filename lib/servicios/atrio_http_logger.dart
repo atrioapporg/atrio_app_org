@@ -138,12 +138,10 @@ class AtrioHttpLogger {
   static String _sanitizeHeader(String key, String value) {
     final lowerKey = key.toLowerCase();
     if (lowerKey == 'authorization') {
-      if (value.startsWith('Bearer ') && value.length > 25) {
-        final prefix = value.substring(0, 15);
-        final suffix = value.substring(value.length - 6);
-        return '$prefix...$suffix (${value.length} chars)';
+      if (value.startsWith('Bearer ')) {
+        return 'Bearer [REDACTED]';
       }
-      return 'Bearer [presente]';
+      return '[REDACTED]';
     }
     return value;
   }

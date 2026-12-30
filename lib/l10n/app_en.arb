@@ -2374,5 +2374,211 @@
   "copiadoAlPortapapeles": "Copied to clipboard",
   "@copiadoAlPortapapeles": {
     "description": "Confirmation snackbar when copying a value to clipboard"
+  },
+  "yaTengoCuenta": "I already have an account",
+  "@yaTengoCuenta": {
+    "description": "Primary button to link an empty social account with an existing account"
+  },
+  "yaTengoCuentaBannerTitulo": "Already have an Atrio account?",
+  "@yaTengoCuentaBannerTitulo": {
+    "description": "Banner title to link an existing account when current social session is empty"
+  },
+  "yaTengoCuentaBannerSubtitulo": "If you signed in with Apple using \"Hide My Email\", link this login with your regular account to restore your church and membership.",
+  "@yaTengoCuentaBannerSubtitulo": {
+    "description": "Explanatory subtitle for the I already have an account banner"
+  },
+  "unirCuentaTitulo": "Link with your existing account",
+  "@unirCuentaTitulo": {
+    "description": "Title of the modal sheet to link the social session with an existing account"
+  },
+  "unirCuentaSubtitulo": "Enter the email and password of your regular Atrio account to transfer your social login and restore your congregation.",
+  "@unirCuentaSubtitulo": {
+    "description": "Subtitle of the modal sheet for linking accounts"
+  },
+  "unirCuentaCorreoLabel": "Regular account email",
+  "@unirCuentaCorreoLabel": {
+    "description": "Email field label in link existing account sheet"
+  },
+  "unirCuentaCorreoHint": "your.email@example.com",
+  "@unirCuentaCorreoHint": {
+    "description": "Email field hint in link existing account sheet"
+  },
+  "unirCuentaContrasenaLabel": "Password",
+  "@unirCuentaContrasenaLabel": {
+    "description": "Password field label in link existing account sheet"
+  },
+  "unirCuentaBotonUnir": "Link my account",
+  "@unirCuentaBotonUnir": {
+    "description": "Submit button text to link an existing account"
+  },
+  "unirCuentaUniendo": "Linking account...",
+  "@unirCuentaUniendo": {
+    "description": "Progress text while linking existing account"
+  },
+  "unirCuentaNotaSoloGoogle": "If you previously only signed in with Google without a password, tap \"Forgot your password?\" to set one, or sign in with Google and link Apple from your Profile.",
+  "@unirCuentaNotaSoloGoogle": {
+    "description": "Help note for users who only signed in with Google without a password"
+  },
+  "unirCuentaOlvidasteContrasena": "Forgot your password?",
+  "@unirCuentaOlvidasteContrasena": {
+    "description": "Link to request password reset from the link existing account sheet"
+  },
+  "unirCuentaIngresaCorreoParaReset": "Enter your regular account email first so we can send you a password link.",
+  "@unirCuentaIngresaCorreoParaReset": {
+    "description": "Message shown when requesting password reset without entering an email"
+  },
+  "unirCuentaResetEnviado": "If that email is registered, we sent instructions to create or reset your password.",
+  "@unirCuentaResetEnviado": {
+    "description": "Confirmation after requesting password reset from the link account sheet"
+  },
+  "unirCuentaExitoBienvenida": "Welcome back to Atrio, {nombre}",
+  "@unirCuentaExitoBienvenida": {
+    "description": "Success message after linking an existing account",
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "unirCuentaYaUnidaTrasCorte": "Your account is already linked. Tap \"Continue with Apple\" or \"Continue with Google\" again to sign in.",
+  "@unirCuentaYaUnidaTrasCorte": {
+    "description": "Message shown when a network drop occurred after Odoo already linked the account"
+  },
+  "unirCuentaErrorCredenciales": "Incorrect email or password.",
+  "@unirCuentaErrorCredenciales": {
+    "description": "400 invalid_credentials error when linking existing account"
+  },
+  "unirCuentaErrorCamposFaltantes": "Please enter your email and password to continue.",
+  "@unirCuentaErrorCamposFaltantes": {
+    "description": "400 missing_fields error when linking existing account"
+  },
+  "unirCuentaErrorNoVinculable": "This internal or administrative account cannot be linked from the app.",
+  "@unirCuentaErrorNoVinculable": {
+    "description": "403 account_not_linkable error when linking or connecting account"
+  },
+  "unirCuentaErrorCuentaConActividad": "The other account already has activity. Contact support to merge them.",
+  "@unirCuentaErrorCuentaConActividad": {
+    "description": "409 account_has_data error when linking existing account"
+  },
+  "unirCuentaErrorProveedorYaVinculado": "Your regular account already has another Google or Apple login linked.",
+  "@unirCuentaErrorProveedorYaVinculado": {
+    "description": "409 provider_already_linked error when linking existing account"
+  },
+  "unirCuentaErrorMismaCuenta": "This session already belongs to the specified account.",
+  "@unirCuentaErrorMismaCuenta": {
+    "description": "409 same_account or nothing_to_link error"
+  },
+  "unirCuentaErrorServicioNoDisponible": "The verification service is temporarily unavailable. Please try again.",
+  "@unirCuentaErrorServicioNoDisponible": {
+    "description": "502 or 503 error when linking or connecting account"
+  },
+  "unirCuentaErrorConexion": "No connection to the server. Check your internet and try again.",
+  "@unirCuentaErrorConexion": {
+    "description": "Network error when linking existing account"
+  },
+  "accesosVinculados": "Linked logins",
+  "@accesosVinculados": {
+    "description": "Title of the linked social providers card in Profile"
+  },
+  "accesosVinculadosSubtitulo": "Connect Apple or Google to sign in faster to your congregation without losing your history.",
+  "@accesosVinculadosSubtitulo": {
+    "description": "Subtitle of the linked logins card"
+  },
+  "proveedorGoogle": "Google",
+  "@proveedorGoogle": {
+    "description": "Google provider name"
+  },
+  "proveedorApple": "Apple",
+  "@proveedorApple": {
+    "description": "Apple provider name"
+  },
+  "proveedorVinculado": "Linked",
+  "@proveedorVinculado": {
+    "description": "Badge label when a social provider is already linked"
+  },
+  "vincularGoogle": "Link Google",
+  "@vincularGoogle": {
+    "description": "Button to link Google account from Profile"
+  },
+  "vincularApple": "Link Apple",
+  "@vincularApple": {
+    "description": "Button to link Apple account from Profile"
+  },
+  "accesoGoogleVinculadoExito": "Your Google login is now linked to your account.",
+  "@accesoGoogleVinculadoExito": {
+    "description": "Success SnackBar after linking Google"
+  },
+  "accesoAppleVinculadoExito": "Your Apple login is now linked to your account.",
+  "@accesoAppleVinculadoExito": {
+    "description": "Success SnackBar after linking Apple"
+  },
+  "vincularErrorTokenInvalido": "Could not validate your social login. Please try again.",
+  "@vincularErrorTokenInvalido": {
+    "description": "Error when invalid_firebase_token persists after retry"
+  },
+  "vincularErrorCuentaConActividad": "That social login already belongs to another account with activity. Contact support.",
+  "@vincularErrorCuentaConActividad": {
+    "description": "409 account_has_data error when linking provider from profile"
+  },
+  "vincularErrorProveedorYaVinculado": "Your account already has another login linked for this provider.",
+  "@vincularErrorProveedorYaVinculado": {
+    "description": "409 provider_already_linked error when linking provider from profile"
+  },
+  "bibliaMostrandoResultadosConLimite": "Showing {mostrados} of {limite}+ results",
+  "@bibliaMostrandoResultadosConLimite": {
+    "description": "Bible search status indicator when total matches exceed the 1,000 smart cap",
+    "placeholders": {
+      "mostrados": {
+        "type": "String"
+      },
+      "limite": {
+        "type": "String"
+      }
+    }
+  },
+  "bibliaMostrandoResultadosDeTotal": "Showing {mostrados} of {total} results",
+  "@bibliaMostrandoResultadosDeTotal": {
+    "description": "Bible search paginated status indicator when total matches are 1,000 or fewer",
+    "placeholders": {
+      "mostrados": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "bibliaResultadosEncontradosCount": "{count, plural, =1{1 result found} other{{totalFormateado} results found}}",
+  "@bibliaResultadosEncontradosCount": {
+    "description": "Total Bible verses count when all results are loaded",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "totalFormateado": {
+        "type": "String"
+      }
+    }
+  },
+  "bibliaCargandoMasResultados": "Loading more results...",
+  "@bibliaCargandoMasResultados": {
+    "description": "Discreet bottom loader text while fetching the next batch of 100 verses"
+  },
+  "bibliaLimiteResultadosAlcanzado": "The limit of {limite} results has been reached. Try adding another word or a more specific phrase for a more precise search.",
+  "@bibliaLimiteResultadosAlcanzado": {
+    "description": "Friendly footer banner shown when the 1,000-result cap is reached",
+    "placeholders": {
+      "limite": {
+        "type": "String"
+      }
+    }
+  },
+  "bibliaErrorCargarMasResultados": "Could not load more results. Please check your connection.",
+  "@bibliaErrorCargarMasResultados": {
+    "description": "Inline error when loading an additional Bible search batch fails"
+  },
+  "bibliaErrorBusquedaConexion": "Could not complete the search. Please check your internet connection.",
+  "@bibliaErrorBusquedaConexion": {
+    "description": "Error shown when initial Bible search fails"
   }
 }

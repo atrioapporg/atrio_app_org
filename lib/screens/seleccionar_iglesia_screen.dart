@@ -18,6 +18,7 @@ import '../providers/iglesia_provider.dart';
 import '../providers/tradicion_cristiana_provider.dart';
 import '../providers/user_provider.dart';
 import '../servicios/map_style_service.dart';
+import '../widgets/already_have_account_banner.dart';
 import '../widgets/church_welcome_modal.dart';
 import 'inicio_atrio_screen.dart';
 import 'qr_join_scanner_screen.dart';
@@ -770,6 +771,8 @@ class _SeleccionarIglesiaScreenState extends State<SeleccionarIglesiaScreen> {
                       ],
                     ),
                     SizedBox(height: usableHeight * 0.012),
+
+                    const AlreadyHaveAccountBanner(compact: true),
 
                     // Fila 2: Selector de Modo (Radio vs. Nacional)
                     _buildModeSelector(

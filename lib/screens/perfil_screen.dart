@@ -15,11 +15,13 @@ import '../providers/ajustes_provider.dart';
 import '../providers/iglesia_provider.dart';
 import '../providers/recomendacion_iglesia_provider.dart';
 import '../providers/user_provider.dart';
+import '../widgets/already_have_account_banner.dart';
 import '../widgets/atrio_connectivity_alert.dart';
 import '../widgets/change_pending_banner.dart';
 import '../widgets/daily_verse_notification_settings_card.dart';
 import '../widgets/dialogo_info_desarrollador.dart';
 import '../widgets/editar_perfil_dialog.dart';
+import '../widgets/linked_accounts_card.dart';
 import '../widgets/permission_guard.dart';
 import '../widgets/read_only_banner.dart';
 import 'ayuda_soporte_screen.dart';
@@ -435,6 +437,15 @@ class _PerfilScreenState extends State<PerfilScreen>
                 ),
               const ReadOnlyBanner(),
               const ChangePendingBanner(),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  screenWidth * 0.05,
+                  usableHeight * 0.015,
+                  screenWidth * 0.05,
+                  0,
+                ),
+                child: const AlreadyHaveAccountBanner(),
+              ),
               _buildTarjetaEstadoIglesia(
                 context: context,
                 screenWidth: screenWidth,
@@ -529,6 +540,10 @@ class _PerfilScreenState extends State<PerfilScreen>
                       screenWidth,
                       usableHeight,
                     ),
+                    if (estaAutenticado) ...[
+                      const LinkedAccountsCard(),
+                      SizedBox(height: usableHeight * 0.015),
+                    ],
                     _buildMenuGroup(
                       context: context,
                       screenWidth: screenWidth,

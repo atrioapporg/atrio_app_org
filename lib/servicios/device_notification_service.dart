@@ -203,6 +203,7 @@ class DeviceNotificationService {
   Future<bool> registerDeviceWithBackend(
     AtrioApi api, {
     String? customToken,
+    bool force = false,
   }) async {
     if (!api.isAuthenticated) {
       debugPrint(
@@ -217,7 +218,7 @@ class DeviceNotificationService {
       final lastRegistered = prefs.getString(_prefKeyLastRegisteredToken);
 
       // Si ya está registrado con el mismo token en esta sesión, evitamos llamadas redundantes
-      if (lastRegistered == token) {
+      if (!force && lastRegistered == token) {
         debugPrint(
           'ℹ️ [DeviceNotificationService] Dispositivo ya sincronizado con Odoo ($token).',
         );

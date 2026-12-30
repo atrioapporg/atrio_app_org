@@ -298,6 +298,83 @@ class AuthService {
     return (givenName: null, familyName: null);
   }
 
+  /// Obtiene un `id_token` fresco del usuario actual en Firebase Auth.
+  static Future<String?> getFreshFirebaseIdToken({
+    bool forceRefresh = true,
+  }) async {
+    if (!isFirebaseAvailable) return null;
+    try {
+      return await FirebaseAuth.instance.currentUser?.getIdToken(forceRefresh);
+    } catch (e) {
+      debugPrint('⚠️ [AuthService] Error obteniendo id_token fresco: $e');
+      return null;
+    }
+  }
+
+  /// Autentica la credencial en Firebase Auth, vinculando al usuario actual si ya existía
+  /// con otro proveedor (`account-exists-with-different-credential`), y retorna `id_token` fresco.
+  static Future<String?> _signInOrLinkFirebaseCredential(
+    AuthCredential credential,
+  ) async {
+    final auth = FirebaseAuth.instance;
+    try {
+      final userCred = await auth.signInWithCredential(credential);
+      return await userCred.user?.getIdToken(true);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'account-exists-with-different-credential' &&
+          auth.currentUser != null) {
+        final linked = await auth.currentUser!.linkWithCredential(credential);
+        return await linked.user?.getIdToken(true);
+      }
+      rethrow;
+    }
+  }
+
+  /// Inicia el flujo nativo de Google Sign-In, autentica en Firebase y retorna `id_token` fresco.
+  /// Devuelve `null` si el usuario cancela el selector de Google.
+  static Future<String?> authenticateGoogleAndGetFirebaseIdToken() async {
+    if (!isFirebaseAvailable) return null;
+    GoogleSignInResult? googleResult;
+    try {
+      googleResult = await signInWithGoogle();
+    } on PlatformException catch (e) {
+      final code = e.code.toLowerCase();
+      final msg = (e.message ?? '').toLowerCase();
+      if (code.contains('cancel') || msg.contains('12501')) {
+        return null;
+      }
+      rethrow;
+    }
+
+    if (googleResult == null) return null;
+    if ((googleResult.idToken == null || googleResult.idToken!.isEmpty) &&
+        (googleResult.accessToken == null ||
+            googleResult.accessToken!.isEmpty)) {
+      return null;
+    }
+
+    final credential = GoogleAuthProvider.credential(
+      accessToken: googleResult.accessToken,
+      idToken: googleResult.idToken,
+    );
+    return _signInOrLinkFirebaseCredential(credential);
+  }
+
+  /// Inicia el flujo nativo de Sign in with Apple, autentica en Firebase y retorna `id_token` fresco.
+  /// Devuelve `null` si el usuario cancela el modal de Apple.
+  static Future<String?> authenticateAppleAndGetFirebaseIdToken() async {
+    if (!isFirebaseAvailable) return null;
+    final appleResult = await signInWithApple();
+    if (appleResult == null) return null;
+
+    await resolveAppleDisplayName(appleResult);
+    final credential = OAuthProvider('apple.com').credential(
+      idToken: appleResult.identityToken,
+      rawNonce: appleResult.rawNonce,
+    );
+    return _signInOrLinkFirebaseCredential(credential);
+  }
+
   /// Autentica la credencial de Google Sign-In en Firebase Auth y retorna el Firebase ID Token.
   static Future<String?> signInFirebaseWithGoogle(
     GoogleSignInResult googleResult,

@@ -1,7 +1,7 @@
 name: atrio
 description: "Vive tu Fe en comunidad"
 publish_to: "none" # Evita que el paquete se publique accidentalmente en pub.dev
-version: 1.0.0+53 # Versión semántica (1.0.0) y número de compilación interno (+53)
+version: 1.0.0+55 # Versión semántica (1.0.0) y número de compilación interno (+54)
 
 environment:
   sdk: ^3.13.0 # Versión mínima y compatible del SDK de Dart

@@ -20,7 +20,13 @@ class AppConfig {
     defaultValue: '/api/v1/auth/social_login',
   );
 
+  static const String appCode = 'atrio';
+
   static const String odooFirebaseAuthEndpoint = '/auth/firebase';
+
+  static const String odooLinkExistingEndpoint = '/auth/link-existing';
+
+  static const String odooLinkFirebaseEndpoint = '/auth/link/firebase';
 
   static const String odooDeleteAccountEndpoint = String.fromEnvironment(
     'ODOO_DELETE_ACCOUNT_ENDPOINT',

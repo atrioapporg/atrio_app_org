@@ -36,6 +36,11 @@ class ChurchStatusChangeEvent {
 class UserProvider extends ChangeNotifier {
   final AtrioApi _api;
   final TokenStorageService _storageService;
+  final Future<String?> Function({bool forceRefresh})
+      _firebaseFreshIdTokenResolver;
+  final Future<String?> Function() _appleFirebaseTokenFlow;
+  final Future<String?> Function() _googleFirebaseTokenFlow;
+  final Future<String> Function() _pushTokenResolver;
 
   UserModel? _currentUser;
   Map<String, dynamic>? _rawMeData;
@@ -66,7 +71,22 @@ class UserProvider extends ChangeNotifier {
     AtrioApi? api,
     TokenStorageService? storageService,
     this.navigatorKey,
+    Future<String?> Function({bool forceRefresh})? firebaseFreshIdTokenResolver,
+    Future<String?> Function()? appleFirebaseTokenFlow,
+    Future<String?> Function()? googleFirebaseTokenFlow,
+    Future<String> Function()? pushTokenResolver,
   }) : _storageService = storageService ?? TokenStorageService(),
+       _firebaseFreshIdTokenResolver =
+           firebaseFreshIdTokenResolver ?? AuthService.getFreshFirebaseIdToken,
+       _appleFirebaseTokenFlow =
+           appleFirebaseTokenFlow ??
+           AuthService.authenticateAppleAndGetFirebaseIdToken,
+       _googleFirebaseTokenFlow =
+           googleFirebaseTokenFlow ??
+           AuthService.authenticateGoogleAndGetFirebaseIdToken,
+       _pushTokenResolver =
+           pushTokenResolver ??
+           DeviceNotificationService.instance.getOrCreateDeviceToken,
        _api =
            api ??
            AtrioApi(
@@ -186,6 +206,9 @@ class UserProvider extends ChangeNotifier {
       if (_currentUser!.iglesiaActual.isNotEmpty) {
         await prefs.setString('user_church_name', _currentUser!.iglesiaActual);
       }
+      if (_currentUser!.hasAppleLinked) {
+        await prefs.setBool('apple_provider_linked', true);
+      }
     } catch (e) {
       debugPrint(
         '[UserProvider] Advertencia guardando perfil en SharedPreferences: $e',
@@ -292,6 +315,11 @@ class UserProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated =>
       _currentUser != null && (_api.isAuthenticated || _api.token != null);
+  bool get canLinkExisting => _currentUser?.canLinkExisting ?? false;
+  List<String> get linkedProviders =>
+      _currentUser?.linkedProviders ?? const <String>[];
+  bool get hasAppleLinked => _currentUser?.hasAppleLinked ?? false;
+  bool get hasGoogleLinked => _currentUser?.hasGoogleLinked ?? false;
 
   /// Acceso al cliente HTTP de Odoo con cabeceras y token configurados.
   AtrioApi get api => _api;
@@ -1751,6 +1779,283 @@ class UserProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return null;
+    }
+  }
+
+  /// Solicita el restablecimiento de contraseña (`POST /auth/password/reset`).
+  Future<void> requestPasswordReset(String email) {
+    return _api.requestPasswordReset(email.trim());
+  }
+
+  /// Limpia únicamente la caché local del usuario vacío previo antes de hidratar la
+  /// cuenta habitual unida, conservando preferencias globales (`intro_vista`, idioma/tema).
+  Future<void> _clearPreviousUserLocalCache() async {
+    ChurchQrManager.clearCache();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('cached_user_profile');
+      await prefs.remove('iglesia_guardada');
+      await prefs.remove('membership_status');
+      await prefs.remove('user_church_id');
+      await prefs.remove('user_church_name');
+      await prefs.remove('user_email');
+      await prefs.remove('user_name');
+      await prefs.remove('userEmail');
+      await prefs.remove('userName');
+      await prefs.remove('atrio_last_registered_push_token');
+      await prefs.remove('atrio_last_seen_popup_notification_id');
+    } catch (e) {
+      debugPrint(
+        '[UserProvider] Advertencia limpiando caché previa de SharedPreferences: $e',
+      );
+    }
+
+    try {
+      await AtrioDatabaseHelper.instance.eliminarUsuarioYDatos();
+    } catch (e) {
+      debugPrint(
+        '[UserProvider] Advertencia limpiando caché previa de SQLite: $e',
+      );
+    }
+  }
+
+  /// Hidrata la sesión recién unida o recuperada, persiste localmente y re-registra
+  /// el dispositivo push con el nuevo Bearer token.
+  Future<void> _hydrateLinkedSession(Map<String, dynamic> data) async {
+    Map<String, dynamic> effectiveData = Map<String, dynamic>.from(data);
+    final bool missingIdentity =
+        effectiveData['user'] == null && effectiveData['id'] == null;
+    if (missingIdentity && _api.isAuthenticated) {
+      try {
+        final meData = await _api.me();
+        if (meData.isNotEmpty) {
+          effectiveData = <String, dynamic>{...effectiveData, ...meData};
+        }
+      } catch (e) {
+        debugPrint(
+          '⚠️ [UserProvider] No se pudo hidratar /me tras link-existing: $e',
+        );
+      }
+    }
+
+    await _clearPreviousUserLocalCache();
+
+    _rawMeData = effectiveData;
+    _currentUser = UserModel.fromOdooJson(effectiveData);
+    _api.defaultChurchId = _currentUser?.iglesiaId;
+    _api.isReadOnly = _currentUser?.isReadOnly ?? false;
+    _errorMessage = null;
+
+    await _persistCurrentUserLocally();
+
+    try {
+      final pushToken = await _pushTokenResolver();
+      if (pushToken.trim().isNotEmpty) {
+        await DeviceNotificationService.instance.registerDeviceWithBackend(
+          _api,
+          customToken: pushToken,
+          force: true,
+        );
+      }
+    } catch (e) {
+      debugPrint(
+        '[UserProvider] Error no bloqueante al re-registrar dispositivo tras link-existing: $e',
+      );
+    }
+
+    notifyListeners();
+  }
+
+  /// Une la cuenta social vacía actual (`can_link_existing == true`) con una cuenta
+  /// habitual de correo y contraseña (`POST /atrio/portal/api/auth/link-existing`).
+  ///
+  /// No altera `_isLoading` global para evitar desmontar la hoja modal mientras corre.
+  Future<AccountLinkResult> linkExistingAccount({
+    required String login,
+    required String password,
+    String? deviceName,
+  }) async {
+    final cleanLogin = login.trim();
+    if (cleanLogin.isEmpty || password.isEmpty) {
+      return const AccountLinkResult(
+        status: AccountLinkStatus.failure,
+        statusCode: 400,
+        code: 'missing_fields',
+      );
+    }
+
+    final effectiveDeviceName = deviceName ?? AuthService.getPlatformDeviceName();
+
+    try {
+      final data = await _api.linkExistingAccount(
+        login: cleanLogin,
+        password: password,
+        deviceName: effectiveDeviceName,
+      );
+      await _hydrateLinkedSession(data);
+      return AccountLinkResult(
+        status: AccountLinkStatus.success,
+        statusCode: 200,
+        user: _currentUser,
+      );
+    } on AtrioApiException catch (e) {
+      if (e.status == 401) {
+        // Posible corte de red previo donde Odoo ya unió la cuenta e invalidó el Bearer anterior.
+        try {
+          final freshToken = await _firebaseFreshIdTokenResolver(
+            forceRefresh: true,
+          );
+          if (freshToken != null && freshToken.isNotEmpty) {
+            final recoveredData = await _api.loginWithFirebase(
+              idToken: freshToken,
+              deviceName: effectiveDeviceName,
+            );
+            await _hydrateLinkedSession(recoveredData);
+            return AccountLinkResult(
+              status: AccountLinkStatus.success,
+              statusCode: 200,
+              user: _currentUser,
+            );
+          }
+        } catch (recoveryError) {
+          debugPrint(
+            '⚠️ [UserProvider] Recuperación silenciosa tras 401 en link-existing falló: $recoveryError',
+          );
+        }
+
+        // Limpiar únicamente el Bearer local caduco sin cerrar FirebaseAuth.
+        await _api.logoutLocal();
+        ChurchQrManager.clearCache();
+        _rawMeData = null;
+        _currentUser = null;
+        _api.defaultChurchId = null;
+        _api.isReadOnly = false;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setBool('isLoggedIn', false);
+          await prefs.remove('cached_user_profile');
+        } catch (_) {}
+        notifyListeners();
+
+        return AccountLinkResult(
+          status: AccountLinkStatus.alreadyLinkedAfterDisconnect,
+          statusCode: 401,
+          code: e.code,
+          message: e.message,
+        );
+      }
+
+      return AccountLinkResult(
+        status: AccountLinkStatus.failure,
+        statusCode: e.status,
+        code: e.code,
+        message: e.message,
+      );
+    } catch (e) {
+      debugPrint('[UserProvider] Error de red en linkExistingAccount: $e');
+      return const AccountLinkResult(
+        status: AccountLinkStatus.failure,
+        code: 'network_error',
+      );
+    }
+  }
+
+  /// Vincula Sign in with Apple a la cuenta autenticada actual.
+  Future<AccountLinkResult> linkAppleProvider() => _linkSocialProvider(
+    providerId: 'apple.com',
+    tokenFlow: _appleFirebaseTokenFlow,
+  );
+
+  /// Vincula Google Sign-In a la cuenta autenticada actual.
+  Future<AccountLinkResult> linkGoogleProvider() => _linkSocialProvider(
+    providerId: 'google.com',
+    tokenFlow: _googleFirebaseTokenFlow,
+  );
+
+  Future<AccountLinkResult> _linkSocialProvider({
+    required String providerId,
+    required Future<String?> Function() tokenFlow,
+  }) async {
+    String? idToken;
+    try {
+      idToken = await tokenFlow();
+    } catch (e) {
+      debugPrint('[UserProvider] Error en flujo nativo ($providerId): $e');
+      return const AccountLinkResult(
+        status: AccountLinkStatus.failure,
+        code: 'provider_auth_failed',
+      );
+    }
+
+    if (idToken == null || idToken.isEmpty) {
+      return const AccountLinkResult(status: AccountLinkStatus.canceled);
+    }
+
+    final deviceName = AuthService.getPlatformDeviceName();
+
+    Future<Map<String, dynamic>> sendLink(String firebaseIdToken) {
+      return _api.linkFirebaseProvider(
+        idToken: firebaseIdToken,
+        deviceName: deviceName,
+      );
+    }
+
+    try {
+      Map<String, dynamic> data;
+      try {
+        data = await sendLink(idToken);
+      } on AtrioApiException catch (e) {
+        if (e.status == 400 && e.code == 'invalid_firebase_token') {
+          final freshToken = await _firebaseFreshIdTokenResolver(
+            forceRefresh: true,
+          );
+          if (freshToken == null || freshToken.isEmpty) {
+            return AccountLinkResult(
+              status: AccountLinkStatus.failure,
+              statusCode: e.status,
+              code: e.code,
+              message: e.message,
+            );
+          }
+          data = await sendLink(freshToken);
+        } else {
+          rethrow;
+        }
+      }
+
+      final mergedData = <String, dynamic>{...?_rawMeData, ...data};
+      _rawMeData = mergedData;
+      var updatedUser = UserModel.fromOdooJson(mergedData);
+      if (!updatedUser.linkedProviders.contains(providerId)) {
+        updatedUser = updatedUser.copyWith(
+          linkedProviders: List<String>.unmodifiable(<String>[
+            ...updatedUser.linkedProviders,
+            providerId,
+          ]),
+        );
+      }
+      _currentUser = updatedUser;
+      await _persistCurrentUserLocally();
+      notifyListeners();
+
+      return AccountLinkResult(
+        status: AccountLinkStatus.success,
+        statusCode: 200,
+        user: _currentUser,
+      );
+    } on AtrioApiException catch (e) {
+      return AccountLinkResult(
+        status: AccountLinkStatus.failure,
+        statusCode: e.status,
+        code: e.code,
+        message: e.message,
+      );
+    } catch (e) {
+      debugPrint('[UserProvider] Error de red en _linkSocialProvider: $e');
+      return const AccountLinkResult(
+        status: AccountLinkStatus.failure,
+        code: 'network_error',
+      );
     }
   }
 

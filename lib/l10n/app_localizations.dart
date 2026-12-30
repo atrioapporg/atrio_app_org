@@ -8393,6 +8393,264 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Copiado al portapapeles'**
   String get copiadoAlPortapapeles;
+
+  /// Botón principal para unir una cuenta social vacía con una cuenta existente
+  ///
+  /// In es, this message translates to:
+  /// **'Ya tengo cuenta'**
+  String get yaTengoCuenta;
+
+  /// Título del banner para vincular una cuenta existente cuando la sesión social actual está vacía
+  ///
+  /// In es, this message translates to:
+  /// **'¿Ya tenías una cuenta en Atrio?'**
+  String get yaTengoCuentaBannerTitulo;
+
+  /// Subtítulo explicativo del banner Ya tengo cuenta
+  ///
+  /// In es, this message translates to:
+  /// **'Si entraste con Apple usando \"Ocultar mi correo\", une tu acceso actual con tu cuenta habitual para recuperar tu iglesia y membresía.'**
+  String get yaTengoCuentaBannerSubtitulo;
+
+  /// Título de la hoja modal para unir la sesión social con una cuenta existente
+  ///
+  /// In es, this message translates to:
+  /// **'Unir con tu cuenta existente'**
+  String get unirCuentaTitulo;
+
+  /// Subtítulo de la hoja modal para unir cuentas
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa el correo y contraseña de tu cuenta habitual de Atrio para transferir tu acceso social y recuperar tu congregación.'**
+  String get unirCuentaSubtitulo;
+
+  /// Etiqueta del campo de correo en la hoja modal de unión de cuentas
+  ///
+  /// In es, this message translates to:
+  /// **'Correo de tu cuenta habitual'**
+  String get unirCuentaCorreoLabel;
+
+  /// Hint del campo de correo en la hoja modal de unión de cuentas
+  ///
+  /// In es, this message translates to:
+  /// **'tu.correo@ejemplo.com'**
+  String get unirCuentaCorreoHint;
+
+  /// Etiqueta del campo de contraseña en la hoja modal de unión de cuentas
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña'**
+  String get unirCuentaContrasenaLabel;
+
+  /// Texto del botón para enviar la unión de cuenta existente
+  ///
+  /// In es, this message translates to:
+  /// **'Unir mi cuenta'**
+  String get unirCuentaBotonUnir;
+
+  /// Texto de progreso mientras se une la cuenta existente
+  ///
+  /// In es, this message translates to:
+  /// **'Uniendo cuenta...'**
+  String get unirCuentaUniendo;
+
+  /// Nota de ayuda para usuarios que solo usaban Google sin contraseña
+  ///
+  /// In es, this message translates to:
+  /// **'Si antes solo entrabas con Google y no tenías contraseña, toca \"¿Olvidaste tu contraseña?\" para crear una, o entra con Google y vincula Apple desde tu Perfil.'**
+  String get unirCuentaNotaSoloGoogle;
+
+  /// Enlace para solicitar restablecimiento de contraseña desde el modal de unión de cuenta
+  ///
+  /// In es, this message translates to:
+  /// **'¿Olvidaste tu contraseña?'**
+  String get unirCuentaOlvidasteContrasena;
+
+  /// Mensaje cuando se solicita restablecer contraseña sin haber escrito un correo
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe primero el correo de tu cuenta habitual para enviarte el enlace de contraseña.'**
+  String get unirCuentaIngresaCorreoParaReset;
+
+  /// Confirmación tras solicitar restablecimiento de contraseña desde el modal de unión
+  ///
+  /// In es, this message translates to:
+  /// **'Si ese correo está registrado, enviamos instrucciones para crear o restablecer tu contraseña.'**
+  String get unirCuentaResetEnviado;
+
+  /// Mensaje de éxito al unir la cuenta existente
+  ///
+  /// In es, this message translates to:
+  /// **'Bienvenido de vuelta a Atrio, {nombre}'**
+  String unirCuentaExitoBienvenida(String nombre);
+
+  /// Mensaje mostrado si hubo corte de red pero Odoo ya había unido la cuenta
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta ya fue unida. Pulsa de nuevo \"Continuar con Apple\" o \"Continuar con Google\" para entrar.'**
+  String get unirCuentaYaUnidaTrasCorte;
+
+  /// Error 400 invalid_credentials al unir cuenta existente
+  ///
+  /// In es, this message translates to:
+  /// **'Correo o contraseña incorrectos.'**
+  String get unirCuentaErrorCredenciales;
+
+  /// Error 400 missing_fields al unir cuenta existente
+  ///
+  /// In es, this message translates to:
+  /// **'Completa tu correo y contraseña para continuar.'**
+  String get unirCuentaErrorCamposFaltantes;
+
+  /// Error 403 account_not_linkable al unir o vincular cuenta
+  ///
+  /// In es, this message translates to:
+  /// **'Esta cuenta interna o administrativa no puede vincularse desde la app.'**
+  String get unirCuentaErrorNoVinculable;
+
+  /// Error 409 account_has_data al unir cuenta existente
+  ///
+  /// In es, this message translates to:
+  /// **'La otra cuenta ya tiene actividad registrada. Contacta a soporte para unirlas.'**
+  String get unirCuentaErrorCuentaConActividad;
+
+  /// Error 409 provider_already_linked al unir cuenta existente
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta habitual ya tiene vinculado otro acceso de Google o Apple.'**
+  String get unirCuentaErrorProveedorYaVinculado;
+
+  /// Error 409 same_account o nothing_to_link
+  ///
+  /// In es, this message translates to:
+  /// **'Esta sesión ya corresponde a la cuenta indicada.'**
+  String get unirCuentaErrorMismaCuenta;
+
+  /// Error 502 o 503 al unir o vincular cuenta
+  ///
+  /// In es, this message translates to:
+  /// **'El servicio de verificación no está disponible en este momento. Intenta nuevamente.'**
+  String get unirCuentaErrorServicioNoDisponible;
+
+  /// Error de red al unir cuenta existente
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión con el servidor. Verifica tu internet e intenta nuevamente.'**
+  String get unirCuentaErrorConexion;
+
+  /// Título de la tarjeta de proveedores sociales vinculados en el Perfil
+  ///
+  /// In es, this message translates to:
+  /// **'Accesos vinculados'**
+  String get accesosVinculados;
+
+  /// Subtítulo de la tarjeta de accesos vinculados
+  ///
+  /// In es, this message translates to:
+  /// **'Conecta Apple o Google para entrar más rápido a tu congregación sin perder tu historial.'**
+  String get accesosVinculadosSubtitulo;
+
+  /// Nombre del proveedor Google
+  ///
+  /// In es, this message translates to:
+  /// **'Google'**
+  String get proveedorGoogle;
+
+  /// Nombre del proveedor Apple
+  ///
+  /// In es, this message translates to:
+  /// **'Apple'**
+  String get proveedorApple;
+
+  /// Etiqueta cuando un proveedor social ya está vinculado
+  ///
+  /// In es, this message translates to:
+  /// **'Vinculado'**
+  String get proveedorVinculado;
+
+  /// Botón para vincular cuenta de Google en el perfil
+  ///
+  /// In es, this message translates to:
+  /// **'Vincular Google'**
+  String get vincularGoogle;
+
+  /// Botón para vincular cuenta de Apple en el perfil
+  ///
+  /// In es, this message translates to:
+  /// **'Vincular Apple'**
+  String get vincularApple;
+
+  /// SnackBar de éxito al vincular Google
+  ///
+  /// In es, this message translates to:
+  /// **'Tu acceso con Google quedó vinculado a tu cuenta.'**
+  String get accesoGoogleVinculadoExito;
+
+  /// SnackBar de éxito al vincular Apple
+  ///
+  /// In es, this message translates to:
+  /// **'Tu acceso con Apple quedó vinculado a tu cuenta.'**
+  String get accesoAppleVinculadoExito;
+
+  /// Error cuando invalid_firebase_token persiste tras reintento
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo validar tu acceso social. Intenta nuevamente.'**
+  String get vincularErrorTokenInvalido;
+
+  /// Error 409 account_has_data al vincular proveedor en perfil
+  ///
+  /// In es, this message translates to:
+  /// **'Ese acceso social ya pertenece a otra cuenta con actividad. Contacta a soporte.'**
+  String get vincularErrorCuentaConActividad;
+
+  /// Error 409 provider_already_linked al vincular proveedor en perfil
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta ya tiene vinculado otro acceso de este proveedor.'**
+  String get vincularErrorProveedorYaVinculado;
+
+  /// Indicador de resultados bíblicos cuando el total supera el tope inteligente de 1,000
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrando {mostrados} de {limite}+ resultados'**
+  String bibliaMostrandoResultadosConLimite(String mostrados, String limite);
+
+  /// Indicador de resultados bíblicos paginados cuando el total es menor o igual a 1,000
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrando {mostrados} de {total} resultados'**
+  String bibliaMostrandoResultadosDeTotal(String mostrados, String total);
+
+  /// Conteo total de versículos cuando todos los resultados están cargados
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 resultado encontrado} other{{totalFormateado} resultados encontrados}}'**
+  String bibliaResultadosEncontradosCount(int count, String totalFormateado);
+
+  /// Texto discreto del indicador inferior al cargar el siguiente lote de 100 versículos
+  ///
+  /// In es, this message translates to:
+  /// **'Cargando más resultados...'**
+  String get bibliaCargandoMasResultados;
+
+  /// Aviso informativo al pie de la lista cuando se alcanza el tope máximo de 1,000 resultados
+  ///
+  /// In es, this message translates to:
+  /// **'Se alcanzó el límite de {limite} resultados. Prueba agregando otra palabra o una frase más específica para una búsqueda más precisa.'**
+  String bibliaLimiteResultadosAlcanzado(String limite);
+
+  /// Error discreto al fallar la carga incremental de un lote adicional en la Biblia
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar más resultados. Verifica tu conexión.'**
+  String get bibliaErrorCargarMasResultados;
+
+  /// Error cuando falla la búsqueda inicial en la Biblia
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo completar la búsqueda. Verifica tu conexión a internet.'**
+  String get bibliaErrorBusquedaConexion;
 }
 
 class _AppLocalizationsDelegate

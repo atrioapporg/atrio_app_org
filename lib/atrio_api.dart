@@ -151,6 +151,18 @@ class AtrioApi {
     return !DateTime.now().isBefore(threshold);
   }
 
+  /// Determina si una ruta corresponde al endpoint de unión de cuenta existente.
+  bool _isLinkExistingEndpoint(String path) =>
+      path == AppConfig.odooLinkExistingEndpoint ||
+      path.endsWith('/auth/link-existing');
+
+  /// Determina si una ruta corresponde a los endpoints de unión/vinculación de cuentas,
+  /// los cuales no deben llevar `Idempotency-Key` para permitir reintentos limpios.
+  bool _isAccountLinkingEndpoint(String path) =>
+      _isLinkExistingEndpoint(path) ||
+      path == AppConfig.odooLinkFirebaseEndpoint ||
+      path.endsWith('/auth/link/firebase');
+
   /// Determina si una ruta corresponde a un endpoint público de autenticación que no usa Bearer token.
   bool _isPublicAuthEndpoint(String path) {
     return path == '/auth/login' ||
@@ -284,6 +296,7 @@ class AtrioApi {
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'X-App-Code': AppConfig.appCode,
       if (database != null && database!.isNotEmpty)
         'X-Odoo-Database': database!,
       // X-Atrio-Church es la cabecera canónica oficial para Super Admin en solo lectura
@@ -438,13 +451,26 @@ class AtrioApi {
               : '$baseUrl/atrio/portal/api$path');
     final uri = Uri.parse(fullPath).replace(queryParameters: query);
 
+    final bool isLinkingEndpoint = _isAccountLinkingEndpoint(path);
+    final Map<String, String>? sanitizedExtraHeaders = extraHeaders == null
+        ? null
+        : (isLinkingEndpoint
+            ? Map<String, String>.fromEntries(
+                extraHeaders.entries.where(
+                  (e) => e.key.toLowerCase() != 'idempotency-key',
+                ),
+              )
+            : extraHeaders);
+
     final mergedHeaders = _buildHeaders(
       path,
       churchId: churchId,
       extraHeaders: {
-        if (idempotencyKey != null && idempotencyKey.isNotEmpty)
+        if (!isLinkingEndpoint &&
+            idempotencyKey != null &&
+            idempotencyKey.isNotEmpty)
           'Idempotency-Key': idempotencyKey,
-        ...?extraHeaders,
+        ...?sanitizedExtraHeaders,
       },
     );
 
@@ -499,10 +525,12 @@ class AtrioApi {
     }
 
     // Manejo de expiración de sesión (401): encola/ejecuta renovación Single-Flight y repite la llamada original.
+    // Excluir /auth/link-existing para permitir la recuperación silenciosa vía Firebase tras corte de red.
     if (response.statusCode == 401 &&
         retryAuth &&
         refreshToken != null &&
-        path != '/auth/refresh') {
+        path != '/auth/refresh' &&
+        !_isLinkExistingEndpoint(path)) {
       if (enableLogging) {
         AtrioHttpLogger.logHttpError(
           method: method,
@@ -694,6 +722,86 @@ class AtrioApi {
     }
 
     return data;
+  }
+
+  /// Une la sesión social actual (cuenta vacía creada por Google/Apple) con una cuenta
+  /// existente en Odoo 19 (`POST /atrio/portal/api/auth/link-existing`).
+  /// En 200 OK reemplaza `access_token` y `refresh_token` por los de la cuenta real.
+  Future<Map<String, dynamic>> linkExistingAccount({
+    required String login,
+    required String password,
+    String deviceName = 'Flutter App',
+  }) async {
+    final trimmedDevice = deviceName.trim();
+    final effectiveDeviceName = trimmedDevice.isEmpty
+        ? 'Flutter App'
+        : (trimmedDevice.length > 60
+            ? trimmedDevice.substring(0, 60)
+            : trimmedDevice);
+
+    final data = await _send(
+      'POST',
+      AppConfig.odooLinkExistingEndpoint,
+      body: <String, dynamic>{
+        'login': login.trim(),
+        'password': password,
+        'device_name': effectiveDeviceName,
+      },
+      retryAuth: false,
+    );
+
+    final String? newToken = (data['access_token'] ?? data['token']) as String?;
+    final String? newRefreshToken = data['refresh_token'] as String?;
+    if (newToken != null && newToken.isNotEmpty) {
+      token = newToken;
+      if (newRefreshToken != null && newRefreshToken.isNotEmpty) {
+        refreshToken = newRefreshToken;
+      }
+      tokenExpiresAt = _extractTokenExpiry(data, token);
+      _sessionExpiredNotified = false;
+
+      if (storageService != null) {
+        if (refreshToken != null && refreshToken!.isNotEmpty) {
+          await storageService!.saveTokens(
+            accessToken: token!,
+            refreshToken: refreshToken!,
+            expiresAt: tokenExpiresAt,
+          );
+        } else {
+          await storageService!.saveAccessToken(
+            token!,
+            expiresAt: tokenExpiresAt,
+          );
+        }
+      }
+    }
+
+    return data;
+  }
+
+  /// Vincula un proveedor de Firebase Auth (Apple o Google) a la cuenta autenticada
+  /// actual en Odoo 19 (`POST /atrio/portal/api/auth/link/firebase`).
+  /// No rota `access_token` ni `refresh_token`.
+  Future<Map<String, dynamic>> linkFirebaseProvider({
+    required String idToken,
+    String deviceName = 'Flutter App',
+  }) async {
+    final trimmedDevice = deviceName.trim();
+    final effectiveDeviceName = trimmedDevice.isEmpty
+        ? 'Flutter App'
+        : (trimmedDevice.length > 60
+            ? trimmedDevice.substring(0, 60)
+            : trimmedDevice);
+
+    return _send(
+      'POST',
+      AppConfig.odooLinkFirebaseEndpoint,
+      body: <String, dynamic>{
+        'id_token': idToken,
+        'device_name': effectiveDeviceName,
+      },
+      retryAuth: true,
+    );
   }
 
   /// Inicia sesión o registra al usuario mediante Google OAuth (POST /auth/google).

@@ -5,7 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum ModoLectura { calido, suave, noche }
 
 class BibliaProvider with ChangeNotifier {
-  final BibleService _bibleService = BibleService();
+  static const int searchPageSize = BibleService.defaultPageSize;
+  static const int searchMaxResults = BibleService.maxTotalResults;
+
+  final BibleService _bibleService;
 
   // Modos y ajustes visuales de lectura
   ModoLectura _modoLectura = ModoLectura.calido;
@@ -40,12 +43,23 @@ class BibliaProvider with ChangeNotifier {
   bool _isLoading = true;
   String? _errorMessage;
 
-  // Estado para la búsqueda
+  // Estado para la búsqueda paginada (lotes de 100, tope inteligente 1,000)
   bool _isSearching = false;
+  bool _isLoadingMore = false;
   bool _busquedaRealizada = false;
   String _ultimaConsulta = '';
+  String _consultaEfectiva = '';
+  String _versionBusqueda = '';
+  bool _matchWholeEfectivo = true;
   List<Map<String, dynamic>> _resultadosBusqueda = [];
+  Set<String> _seenVerseKeys = <String>{};
+  int _totalResultadosRemotos = 0;
+  int _offsetActual = 0;
+  bool _hasMoreResultados = false;
+  bool _limiteMaximoAlcanzado = false;
   String? _searchErrorMessage;
+  String? _loadMoreErrorMessage;
+  int _searchGeneration = 0;
 
   Map<String, String> get versionesDisponibles => _versionesDisponibles;
   String get versionActual => _versionActual;
@@ -55,10 +69,19 @@ class BibliaProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get isSearching => _isSearching;
+  bool get isLoadingMore => _isLoadingMore;
   bool get busquedaRealizada => _busquedaRealizada;
   String get ultimaConsulta => _ultimaConsulta;
+  String get versionBusqueda =>
+      _versionBusqueda.isNotEmpty ? _versionBusqueda : _versionActual;
   List<Map<String, dynamic>> get resultadosBusqueda => _resultadosBusqueda;
+  int get totalResultadosRemotos => _totalResultadosRemotos;
+  int get offsetActual => _offsetActual;
+  bool get hasMoreResultados => _hasMoreResultados;
+  bool get limiteMaximoAlcanzado => _limiteMaximoAlcanzado;
+  bool get superaLimiteMaximo => _totalResultadosRemotos > searchMaxResults;
   String? get searchErrorMessage => _searchErrorMessage;
+  String? get loadMoreErrorMessage => _loadMoreErrorMessage;
 
   /// Retorna si una versión pertenece al conjunto de versiones en inglés
   static bool esVersionIngles(String version) {
@@ -223,9 +246,14 @@ class BibliaProvider with ChangeNotifier {
     75: '2 Maccabees',
   };
 
-  BibliaProvider() {
-    _cargarAjustesLectura();
-    cargarVersiculoDelDia();
+  BibliaProvider({BibleService? bibleService, bool autoInit = true})
+    : _bibleService = bibleService ?? BibleService() {
+    if (autoInit) {
+      _cargarAjustesLectura();
+      cargarVersiculoDelDia();
+    } else {
+      _isLoading = false;
+    }
   }
 
   void actualizarModoLectura(ModoLectura modo) {
@@ -302,6 +330,10 @@ class BibliaProvider with ChangeNotifier {
     _versionActual = nuevaVersion;
     notifyListeners();
     await cargarVersiculoDelDia();
+    if (_busquedaRealizada && _ultimaConsulta.isNotEmpty) {
+      final idiomaVersion = esVersionIngles(nuevaVersion) ? 'en' : 'es';
+      await ejecutarBusqueda(_ultimaConsulta, idiomaCodigo: idiomaVersion);
+    }
   }
 
   Future<void> cargarVersiculoDelDia({bool notificarInicio = true}) async {
@@ -335,20 +367,82 @@ class BibliaProvider with ChangeNotifier {
     }
   }
 
-  /// Ejecuta una búsqueda bíblica tomando en cuenta el idioma actual del usuario.
-  /// Si el idioma es inglés ('en'), asegura una versión en inglés (KJV) y busca en inglés.
-  /// Si el idioma es español ('es'), asegura una versión en español (RV1960) y busca en español.
+  String _claveVersiculo(Map<String, dynamic> item) {
+    final pk = item['pk'];
+    if (pk != null) return 'pk_$pk';
+    return '${item['book']}_${item['chapter']}_${item['verse']}';
+  }
+
+  void _aplicarLoteBusqueda(
+    BibleSearchPage page, {
+    required bool esPrimeraPagina,
+    required String version,
+  }) {
+    _versionBusqueda = version;
+    _consultaEfectiva = page.effectiveQuery;
+    _matchWholeEfectivo = page.matchWhole;
+
+    for (final item in page.results) {
+      if (_resultadosBusqueda.length >= searchMaxResults) break;
+      final clave = _claveVersiculo(item);
+      if (_seenVerseKeys.add(clave)) {
+        _resultadosBusqueda.add(item);
+      }
+    }
+
+    if (page.results.length >= searchPageSize) {
+      _offsetActual += searchPageSize;
+    } else {
+      _offsetActual += page.results.length;
+    }
+
+    if (page.total > 0) {
+      _totalResultadosRemotos = page.total;
+    } else if (esPrimeraPagina) {
+      _totalResultadosRemotos = _resultadosBusqueda.length;
+    }
+
+    final bool alcanzoTope =
+        _resultadosBusqueda.length >= searchMaxResults ||
+        _offsetActual >= searchMaxResults;
+
+    final bool hayMasEnServidor =
+        page.results.length >= searchPageSize &&
+        (_totalResultadosRemotos == 0 ||
+            _offsetActual < _totalResultadosRemotos);
+
+    _limiteMaximoAlcanzado = alcanzoTope;
+    _hasMoreResultados = !alcanzoTope && hayMasEnServidor;
+  }
+
+  /// Ejecuta una búsqueda bíblica paginada (primer lote de 100 resultados).
+  /// - Limpia el estado anterior, reinicia `offset = 0` y `hasMore = true`.
+  /// - Aplica normalización insensible a mayúsculas y tildes.
+  /// - Protege contra respuestas obsoletas ante cambios rápidos de consulta.
   Future<void> ejecutarBusqueda(String query, {String? idiomaCodigo}) async {
-    final queryLimpia = query.trim();
+    final queryLimpia = query.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (queryLimpia.isEmpty) {
       limpiarBusqueda();
       return;
     }
 
+    final int generation = ++_searchGeneration;
+
     _isSearching = true;
+    _isLoadingMore = false;
     _busquedaRealizada = true;
     _ultimaConsulta = queryLimpia;
+    _consultaEfectiva = '';
+    _versionBusqueda = '';
+    _matchWholeEfectivo = true;
+    _resultadosBusqueda = [];
+    _seenVerseKeys = <String>{};
+    _totalResultadosRemotos = 0;
+    _offsetActual = 0;
+    _hasMoreResultados = true;
+    _limiteMaximoAlcanzado = false;
     _searchErrorMessage = null;
+    _loadMoreErrorMessage = null;
     notifyListeners();
 
     try {
@@ -362,46 +456,139 @@ class BibliaProvider with ChangeNotifier {
         _versionActual = 'RV1960';
       }
 
-      // 3. Traducir la consulta si fue ingresada en otro idioma (ej: "necio" -> "fool" para inglés)
-      final String queryTraducida = await BibleService.traducirConsulta(
+      final String versionActiva = _versionActual;
+
+      // 3. Traducir / normalizar la consulta (insensible a mayúsculas y tildes)
+      final String queryTraducida = await _bibleService.resolverConsulta(
         query: queryLimpia,
         idiomaDestino: idiomaDestino,
       );
+      if (generation != _searchGeneration) return;
 
-      // 4. Buscar en la versión correspondiente
-      List<Map<String, dynamic>> resultados = await _bibleService.buscar(
-        _versionActual,
+      // 4. Buscar primer lote de 100 resultados con coincidencia léxica precisa
+      BibleSearchPage pageResult = await _bibleService.buscarPaginado(
+        versionActiva,
         queryTraducida,
+        limit: searchPageSize,
+        offset: 0,
+        matchWhole: true,
       );
+      if (generation != _searchGeneration) return;
 
-      // 5. Fallback con la consulta original si no hubo resultados y diferían
-      if (resultados.isEmpty &&
+      // 5. Fallback con la consulta original si difiere y el primer intento fue vacío
+      if (pageResult.results.isEmpty &&
           queryTraducida.toLowerCase() != queryLimpia.toLowerCase()) {
-        final resultadosOriginales = await _bibleService.buscar(
-          _versionActual,
+        final fallbackOriginal = await _bibleService.buscarPaginado(
+          versionActiva,
           queryLimpia,
+          limit: searchPageSize,
+          offset: 0,
+          matchWhole: true,
         );
-        if (resultadosOriginales.isNotEmpty) {
-          resultados = resultadosOriginales;
+        if (generation != _searchGeneration) return;
+        if (fallbackOriginal.results.isNotEmpty) {
+          pageResult = fallbackOriginal;
         }
       }
 
-      _resultadosBusqueda = resultados;
+      // 6. Fallback flexible (matchWhole: false) para palabras parciales o diacríticos atípicos
+      if (pageResult.results.isEmpty) {
+        final fallbackFlexible = await _bibleService.buscarPaginado(
+          versionActiva,
+          queryTraducida,
+          limit: searchPageSize,
+          offset: 0,
+          matchWhole: false,
+        );
+        if (generation != _searchGeneration) return;
+        if (fallbackFlexible.results.isNotEmpty) {
+          pageResult = fallbackFlexible;
+        }
+      }
+
+      _aplicarLoteBusqueda(
+        pageResult,
+        esPrimeraPagina: true,
+        version: versionActiva,
+      );
     } catch (e) {
+      if (generation != _searchGeneration) return;
+      _hasMoreResultados = false;
       _searchErrorMessage =
           'No se pudo completar la búsqueda. Verifica tu conexión a internet.';
     } finally {
-      _isSearching = false;
-      notifyListeners();
+      if (generation == _searchGeneration) {
+        _isSearching = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Carga el siguiente lote estricto de 100 resultados hasta un tope de 1,000.
+  /// Ignora llamadas concurrentes o cuando ya se agotaron las coincidencias / tope.
+  Future<void> cargarMasResultados() async {
+    if (!_busquedaRealizada ||
+        _isSearching ||
+        _isLoadingMore ||
+        !_hasMoreResultados ||
+        _limiteMaximoAlcanzado ||
+        _resultadosBusqueda.length >= searchMaxResults ||
+        _offsetActual >= searchMaxResults ||
+        _consultaEfectiva.isEmpty) {
+      return;
+    }
+
+    final int generation = _searchGeneration;
+    _isLoadingMore = true;
+    _loadMoreErrorMessage = null;
+    notifyListeners();
+
+    try {
+      final pageResult = await _bibleService.buscarPaginado(
+        _versionBusqueda.isNotEmpty ? _versionBusqueda : _versionActual,
+        _consultaEfectiva,
+        limit: searchPageSize,
+        offset: _offsetActual,
+        matchWhole: _matchWholeEfectivo,
+      );
+      if (generation != _searchGeneration) return;
+
+      _aplicarLoteBusqueda(
+        pageResult,
+        esPrimeraPagina: false,
+        version: _versionBusqueda.isNotEmpty
+            ? _versionBusqueda
+            : _versionActual,
+      );
+    } catch (e) {
+      if (generation != _searchGeneration) return;
+      _loadMoreErrorMessage =
+          'No se pudieron cargar más resultados. Intenta nuevamente.';
+    } finally {
+      if (generation == _searchGeneration) {
+        _isLoadingMore = false;
+        notifyListeners();
+      }
     }
   }
 
   void limpiarBusqueda({bool notificar = true}) {
+    _searchGeneration++;
     _resultadosBusqueda = [];
+    _seenVerseKeys = <String>{};
+    _totalResultadosRemotos = 0;
+    _offsetActual = 0;
+    _hasMoreResultados = false;
+    _limiteMaximoAlcanzado = false;
     _searchErrorMessage = null;
+    _loadMoreErrorMessage = null;
     _isSearching = false;
+    _isLoadingMore = false;
     _busquedaRealizada = false;
     _ultimaConsulta = '';
+    _consultaEfectiva = '';
+    _versionBusqueda = '';
+    _matchWholeEfectivo = true;
     if (notificar) {
       notifyListeners();
     }

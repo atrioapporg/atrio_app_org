@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,8 +9,8 @@ import '../l10n/app_localizations.dart';
 import '../modelos/versiculo_dia.dart';
 import '../providers/ajustes_provider.dart';
 import '../providers/biblia_provider.dart';
-import '../servicios/bible_service.dart';
 import '../servicios/versiculo_service.dart';
+import '../widgets/biblia_search_results_view.dart';
 import 'escuchar_libro_biblia_screen.dart';
 import 'libros_de_biblia.dart';
 import 'mis_favoritos_screen.dart';
@@ -19,13 +21,18 @@ class BibliaScreen extends StatefulWidget {
   const BibliaScreen({super.key});
 
   @override
-  State createState() => _BibliaScreenState();
+  State<BibliaScreen> createState() => _BibliaScreenState();
 }
 
-class _BibliaScreenState extends State {
+class _BibliaScreenState extends State<BibliaScreen> {
+  static const Duration _searchDebounceDuration = Duration(milliseconds: 350);
+  static const double _loadMoreScrollThreshold = 250.0;
+
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _searchScrollController = ScrollController();
   final VersiculoService _versiculoService = VersiculoService();
   late Future _versiculoFuture;
+  Timer? _searchDebounce;
 
   String _ultimoLibro = 'Génesis';
   int _ultimoCapitulo = 1;
@@ -61,9 +68,66 @@ class _BibliaScreenState extends State {
   @override
   void initState() {
     super.initState();
+    _searchScrollController.addListener(_onSearchScroll);
     _versiculoFuture = _versiculoService.obtenerVersiculoDelDia();
     _cargarConteoLocal();
     _cargarUltimaLectura();
+  }
+
+  void _onSearchScroll() {
+    if (!_searchScrollController.hasClients) return;
+    final position = _searchScrollController.position;
+    if (position.maxScrollExtent <= 0) return;
+    if (position.pixels >= position.maxScrollExtent - _loadMoreScrollThreshold) {
+      if (!_bibliaProvider.isSearching &&
+          !_bibliaProvider.isLoadingMore &&
+          _bibliaProvider.hasMoreResultados &&
+          !_bibliaProvider.limiteMaximoAlcanzado &&
+          _bibliaProvider.resultadosBusqueda.length <
+              BibliaProvider.searchMaxResults) {
+        _bibliaProvider.cargarMasResultados();
+      }
+    }
+  }
+
+  void _resetSearchScroll() {
+    if (_searchScrollController.hasClients &&
+        _searchScrollController.offset > 0) {
+      _searchScrollController.jumpTo(0);
+    }
+  }
+
+  void _onSearchTextChanged(String val) {
+    _searchDebounce?.cancel();
+    setState(() {});
+
+    final trimmed = val.trim();
+    if (trimmed.isEmpty) {
+      _resetSearchScroll();
+      _bibliaProvider.limpiarBusqueda();
+      return;
+    }
+
+    _searchDebounce = Timer(_searchDebounceDuration, () {
+      if (!mounted) return;
+      _resetSearchScroll();
+      final idiomaCodigo = context.read<AjustesProvider>().idiomaCodigo;
+      _bibliaProvider.ejecutarBusqueda(trimmed, idiomaCodigo: idiomaCodigo);
+    });
+  }
+
+  void _ejecutarBusquedaInmediata(String query, {required String idiomaCodigo}) {
+    _searchDebounce?.cancel();
+    FocusScope.of(context).unfocus();
+    _resetSearchScroll();
+    _bibliaProvider.ejecutarBusqueda(query, idiomaCodigo: idiomaCodigo);
+  }
+
+  void _limpiarBusquedaUI({bool notificar = true}) {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    _resetSearchScroll();
+    _bibliaProvider.limpiarBusqueda(notificar: notificar);
   }
 
   Future _cargarUltimaLectura() async {
@@ -104,6 +168,9 @@ class _BibliaScreenState extends State {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _searchScrollController.removeListener(_onSearchScroll);
+    _searchScrollController.dispose();
     _searchController.dispose();
     _bibliaProvider.limpiarBusqueda(notificar: false);
     super.dispose();
@@ -325,8 +392,7 @@ class _BibliaScreenState extends State {
       canPop: true,
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (didPop) {
-          _searchController.clear();
-          bibliaProvider.limpiarBusqueda(notificar: false);
+          _limpiarBusquedaUI(notificar: false);
         }
       },
       child: Scaffold(
@@ -354,8 +420,7 @@ class _BibliaScreenState extends State {
                         children: [
                           GestureDetector(
                             onTap: () {
-                              _searchController.clear();
-                              bibliaProvider.limpiarBusqueda(notificar: false);
+                              _limpiarBusquedaUI(notificar: false);
                               Navigator.pop(context);
                             },
                             child: Container(
@@ -458,17 +523,12 @@ class _BibliaScreenState extends State {
                           textInputAction: TextInputAction.search,
                           textAlignVertical: TextAlignVertical.center,
                           onSubmitted: (value) {
-                            FocusScope.of(context).unfocus();
-                            bibliaProvider.ejecutarBusqueda(
+                            _ejecutarBusquedaInmediata(
                               value,
                               idiomaCodigo: ajustesProvider.idiomaCodigo,
                             );
                           },
-                          onChanged: (val) {
-                            setState(
-                              () {},
-                            ); // Actualiza visibilidad de la 'X' y botón buscar
-                          },
+                          onChanged: _onSearchTextChanged,
                           style: TextStyle(
                             color: azulFondo,
                             fontSize: screenWidth * 0.037,
@@ -494,8 +554,7 @@ class _BibliaScreenState extends State {
                               ),
                               tooltip: l10n?.buscar ?? 'Buscar',
                               onPressed: () {
-                                FocusScope.of(context).unfocus();
-                                bibliaProvider.ejecutarBusqueda(
+                                _ejecutarBusquedaInmediata(
                                   _searchController.text,
                                   idiomaCodigo: ajustesProvider.idiomaCodigo,
                                 );
@@ -514,20 +573,18 @@ class _BibliaScreenState extends State {
                                     tooltip:
                                         l10n?.borrarTexto ?? 'Borrar texto',
                                     onPressed: () {
-                                      _searchController.clear();
-                                      bibliaProvider.limpiarBusqueda();
+                                      _limpiarBusquedaUI();
                                       setState(() {});
                                     },
                                   ),
                                 if (_searchController.text.trim().isNotEmpty)
                                   Padding(
-                                    padding: EdgeInsets.only(
-                                      right: screenWidth * 0.02,
+                                    padding: EdgeInsetsDirectional.only(
+                                      end: screenWidth * 0.02,
                                     ),
                                     child: GestureDetector(
                                       onTap: () {
-                                        FocusScope.of(context).unfocus();
-                                        bibliaProvider.ejecutarBusqueda(
+                                        _ejecutarBusquedaInmediata(
                                           _searchController.text,
                                           idiomaCodigo:
                                               ajustesProvider.idiomaCodigo,
@@ -613,13 +670,50 @@ class _BibliaScreenState extends State {
                               ),
                             )
                           : bibliaProvider.busquedaRealizada
-                          ? _buildResultadosBusqueda(
-                              bibliaProvider,
-                              screenWidth,
-                              usableHeight,
-                              azulFondo,
-                              grisBorde,
+                          ? BibliaSearchResultsView(
+                              scrollController: _searchScrollController,
                               idiomaCodigo: ajustesProvider.idiomaCodigo,
+                              onRetryInitialSearch: () {
+                                if (_searchController.text.trim().isNotEmpty) {
+                                  _ejecutarBusquedaInmediata(
+                                    _searchController.text,
+                                    idiomaCodigo: ajustesProvider.idiomaCodigo,
+                                  );
+                                }
+                              },
+                              onRetryLoadMore: () {
+                                bibliaProvider.cargarMasResultados();
+                              },
+                              onClearSearch: () {
+                                _limpiarBusquedaUI();
+                                setState(() {});
+                              },
+                              onVerseTap: (
+                                bookId,
+                                nombreLibro,
+                                capitulo,
+                                versiculo,
+                              ) async {
+                                FocusScope.of(context).unfocus();
+                                await Navigator.pushNamed(
+                                  context,
+                                  'lectura_capitulo_screen',
+                                  arguments: {
+                                    'id': bookId,
+                                    'nombre': nombreLibro,
+                                    'capitulo': capitulo,
+                                    'verso': versiculo,
+                                    'subtitulo':
+                                        l10n?.capituloNumero(
+                                          capitulo.toString(),
+                                        ) ??
+                                        'Capítulo $capitulo',
+                                  },
+                                );
+                                if (!mounted) return;
+                                _cargarUltimaLectura();
+                                _cargarConteoLocal();
+                              },
                             )
                           : SingleChildScrollView(
                               physics: const BouncingScrollPhysics(),
@@ -888,255 +982,6 @@ class _BibliaScreenState extends State {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildResultadosBusqueda(
-    BibliaProvider provider,
-    double screenWidth,
-    double usableHeight,
-    Color azulFondo,
-    Color grisBorde, {
-    required String idiomaCodigo,
-  }) {
-    final l10n = AppLocalizations.of(context);
-    if (provider.searchErrorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.08),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.wifi_off_rounded,
-                size: screenWidth * 0.14,
-                color: Colors.grey.shade400,
-              ),
-              SizedBox(height: usableHeight * 0.015),
-              Text(
-                provider.searchErrorMessage!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: azulFondo,
-                  fontSize: screenWidth * 0.038,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              SizedBox(height: usableHeight * 0.02),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE5A023),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(screenWidth * 0.03),
-                  ),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: screenWidth * 0.05,
-                    vertical: usableHeight * 0.012,
-                  ),
-                ),
-                icon: const Icon(Icons.refresh, color: Colors.white),
-                label: Text(
-                  l10n?.reintentar ?? 'Reintentar',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                onPressed: () {
-                  if (_searchController.text.trim().isNotEmpty) {
-                    provider.ejecutarBusqueda(
-                      _searchController.text,
-                      idiomaCodigo: idiomaCodigo,
-                    );
-                  }
-                },
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (provider.resultadosBusqueda.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.08),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.search_off_rounded,
-                size: screenWidth * 0.14,
-                color: Colors.grey.shade400,
-              ),
-              SizedBox(height: usableHeight * 0.015),
-              Text(
-                l10n?.noVersiculosEncontrados(provider.ultimaConsulta) ??
-                    'No se encontraron versículos para:\n"${provider.ultimaConsulta}"',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: azulFondo,
-                  fontSize: screenWidth * 0.038,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              SizedBox(height: usableHeight * 0.01),
-              Text(
-                l10n?.pruebaPalabrasClave ?? 'Prueba usando palabras clave más generales o revisa la ortografía.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.grey.shade600,
-                  fontSize: screenWidth * 0.032,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      children: [
-        // Cabecera resumen de resultados
-        Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: screenWidth * 0.05,
-            vertical: usableHeight * 0.012,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border(
-              bottom: BorderSide(color: grisBorde.withValues(alpha: 0.5)),
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n?.versiculosEncontrados(
-                        provider.resultadosBusqueda.length.toString(),
-                      ) ??
-                      '${provider.resultadosBusqueda.length} versículos encontrados',
-                  style: TextStyle(
-                    color: azulFondo,
-                    fontWeight: FontWeight.bold,
-                    fontSize: screenWidth * 0.034,
-                  ),
-                ),
-              ),
-              GestureDetector(
-                onTap: () {
-                  _searchController.clear();
-                  provider.limpiarBusqueda();
-                  setState(() {});
-                },
-                child: Text(
-                  l10n?.cerrarBusqueda ?? 'Cerrar búsqueda',
-                  style: const TextStyle(
-                    color: Color(0xFFE5A023),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        // Lista interactiva de versículos encontrados
-        Expanded(
-          child: ListView.separated(
-            physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.symmetric(
-              horizontal: screenWidth * 0.05,
-              vertical: usableHeight * 0.015,
-            ),
-            itemCount: provider.resultadosBusqueda.length,
-            separatorBuilder: (context, index) =>
-                SizedBox(height: usableHeight * 0.012),
-            itemBuilder: (context, index) {
-              final item = provider.resultadosBusqueda[index];
-              final String nombreLibro = provider.obtenerNombreLibro(
-                item['book'] as int,
-                idiomaCodigo: idiomaCodigo,
-              );
-              final int capitulo = item['chapter'] as int;
-              final int versiculo = item['verse'] as int;
-              final String referencia = '$nombreLibro $capitulo:$versiculo';
-              final String texto = BibleService.limpiarTextoVerso(
-                item['text'] as String?,
-              );
-
-              return Material(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(screenWidth * 0.03),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(screenWidth * 0.03),
-                  onTap: () async {
-                    FocusScope.of(context).unfocus();
-                    await Navigator.pushNamed(
-                      context,
-                      'lectura_capitulo_screen',
-                      arguments: {
-                        'id': item['book'] as int,
-                        'nombre': nombreLibro,
-                        'capitulo': capitulo,
-                        'verso': versiculo,
-                        'subtitulo':
-                            l10n?.capituloNumero(capitulo.toString()) ??
-                            'Capítulo $capitulo',
-                      },
-                    );
-                    _cargarUltimaLectura();
-                    _cargarConteoLocal();
-                  },
-                  child: Container(
-                    padding: EdgeInsets.all(screenWidth * 0.035),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(screenWidth * 0.03),
-                      border: Border.all(color: grisBorde),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                referencia,
-                                style: TextStyle(
-                                  color: const Color(0xFFE5A023),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: screenWidth * 0.038,
-                                ),
-                              ),
-                              SizedBox(height: usableHeight * 0.005),
-                              Text(
-                                texto,
-                                style: TextStyle(
-                                  color: azulFondo,
-                                  fontSize: screenWidth * 0.037,
-                                  height: 1.3,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(width: screenWidth * 0.02),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: Colors.grey.shade400,
-                          size: screenWidth * 0.05,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
     );
   }
 
